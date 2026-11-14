@@ -9,7 +9,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 class ApiService {
   // =========================================================
   // ALAMAT API LARAVEL
-  static const String defaultBaseUrl = 'http://192.168.1.129:8000/api';
+
+  static const String defaultBaseUrl = 'http://192.168.1.6:8000/api';
   static String _baseUrl = defaultBaseUrl;
 
   static String get baseUrl => _baseUrl;
@@ -487,6 +488,46 @@ class ApiService {
       throw Exception(data['message'] ?? 'Kode reservasi tidak ditemukan.');
     } catch (e) {
       debugPrint('ERROR RESERVASI BY KODE: $e');
+      rethrow;
+    }
+  }
+
+  // =========================================================
+  // RESCHEDULE RESERVASI LUNAS
+  // =========================================================
+
+  static Future<Map<String, dynamic>> rescheduleReservasi({
+    required String kodeReservasi,
+    required String noHp,
+    required String tanggalKunjungan,
+  }) async {
+    try {
+      final encodedCode = Uri.encodeComponent(kodeReservasi);
+      final uri = Uri.parse('$baseUrl/reservasi/kode/$encodedCode/reschedule');
+      final response = await http
+          .put(
+            uri,
+            headers: {
+              'Accept': 'application/json',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode({
+              'no_hp': noHp,
+              'tanggal_kunjungan': tanggalKunjungan,
+            }),
+          )
+          .timeout(_timeout);
+
+      final data = _decodeResponse(response);
+      if (response.statusCode == 200 && data['success'] == true) {
+        return Map<String, dynamic>.from(data['data'] ?? {});
+      }
+
+      throw Exception(
+        data['message']?.toString() ?? 'Gagal memperbarui tanggal kunjungan.',
+      );
+    } catch (e) {
+      debugPrint('ERROR RESCHEDULE RESERVASI: $e');
       rethrow;
     }
   }

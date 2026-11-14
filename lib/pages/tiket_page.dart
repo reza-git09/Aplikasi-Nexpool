@@ -690,7 +690,8 @@ class _TiketPageState extends State<TiketPage>
       }
 
       final returnedQrUrl = paymentData['qr_url']?.toString();
-      final finalQrUrl = (returnedQrUrl != null && returnedQrUrl.trim().isNotEmpty)
+      final finalQrUrl =
+          (returnedQrUrl != null && returnedQrUrl.trim().isNotEmpty)
           ? returnedQrUrl.trim()
           : '';
 
@@ -739,7 +740,8 @@ class _TiketPageState extends State<TiketPage>
               'Pastikan server Laravel aktif (php artisan serve --host=0.0.0.0 --port=8000) '
               'dan HP terhubung di Wi-Fi yang sama.';
         } else {
-          message = 'Gagal menyiapkan pembayaran: ${errStr.replaceFirst('Exception: ', '')}';
+          message =
+              'Gagal menyiapkan pembayaran: ${errStr.replaceFirst('Exception: ', '')}';
         }
         showMessage(message);
       }
@@ -3237,12 +3239,10 @@ class _TiketPageState extends State<TiketPage>
 
       if (bytes == null || bytes.isEmpty) {
         await WidgetsBinding.instance.endOfFrame;
-        final renderObject =
-            _qrisCardKey.currentContext?.findRenderObject();
+        final renderObject = _qrisCardKey.currentContext?.findRenderObject();
         if (renderObject is RenderRepaintBoundary) {
           final image = await renderObject.toImage(pixelRatio: 3);
-          final byteData =
-              await image.toByteData(format: ImageByteFormat.png);
+          final byteData = await image.toByteData(format: ImageByteFormat.png);
           image.dispose();
           bytes = byteData?.buffer.asUint8List();
         }
@@ -3301,15 +3301,15 @@ class _TiketPageState extends State<TiketPage>
 
     try {
       await WidgetsBinding.instance.endOfFrame;
-      final boundary = _step5ReceiptKey.currentContext?.findRenderObject()
-          as RenderRepaintBoundary?;
+      final boundary =
+          _step5ReceiptKey.currentContext?.findRenderObject()
+              as RenderRepaintBoundary?;
       if (boundary == null) {
         throw StateError('Tampilan struk belum siap untuk disimpan.');
       }
 
       final image = await boundary.toImage(pixelRatio: 2);
-      final byteData =
-          await image.toByteData(format: ImageByteFormat.png);
+      final byteData = await image.toByteData(format: ImageByteFormat.png);
       image.dispose();
 
       final bytes = byteData?.buffer.asUint8List();
@@ -3317,10 +3317,11 @@ class _TiketPageState extends State<TiketPage>
         throw StateError('Gagal membuat gambar struk pembayaran.');
       }
 
-      final cleanTicket = (ticketId.isNotEmpty
-              ? ticketId
-              : (orderId.isNotEmpty ? orderId : 'Pembayaran'))
-          .replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '-');
+      final cleanTicket =
+          (ticketId.isNotEmpty
+                  ? ticketId
+                  : (orderId.isNotEmpty ? orderId : 'Pembayaran'))
+              .replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '-');
       final fileName = 'NexPool-Struk-$cleanTicket';
 
       final savedPath = await FileSaver.instance.saveAs(
@@ -3696,11 +3697,7 @@ class _TiketPageState extends State<TiketPage>
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(
-            Icons.broken_image_rounded,
-            color: Colors.grey,
-            size: 36,
-          ),
+          const Icon(Icons.broken_image_rounded, color: Colors.grey, size: 36),
           const SizedBox(height: 6),
           const Text(
             'Gagal memuat QRIS',
@@ -3930,7 +3927,9 @@ class _TiketPageState extends State<TiketPage>
       'customerName': nama,
       'customerPhone': telepon,
       'visitDate': selectedDate?.toIso8601String(),
-      'date': selectedDate == null ? selectedDateLabel : formatShortDate(selectedDate!),
+      'date': selectedDate == null
+          ? selectedDateLabel
+          : formatShortDate(selectedDate!),
       'paidAt': paidAt == null ? '' : formatDateTime(paidAt!),
       'paidAtIso': paidAt?.toIso8601String(),
       'adultQty': qtyAdult,
@@ -3958,7 +3957,11 @@ class _TiketPageState extends State<TiketPage>
               color: kGreen,
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.check_rounded, color: Colors.white, size: 46),
+            child: const Icon(
+              Icons.check_rounded,
+              color: Colors.white,
+              size: 46,
+            ),
           ),
         ),
         const SizedBox(height: 16),
@@ -3988,8 +3991,9 @@ class _TiketPageState extends State<TiketPage>
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed:
-                      _isDownloadingReceipt ? null : _downloadStep5Receipt,
+                  onPressed: _isDownloadingReceipt
+                      ? null
+                      : _downloadStep5Receipt,
                   icon: _isDownloadingReceipt
                       ? const SizedBox(
                           width: 18,
@@ -4001,7 +4005,9 @@ class _TiketPageState extends State<TiketPage>
                         )
                       : const Icon(Icons.download_rounded, size: 20),
                   label: Text(
-                    _isDownloadingReceipt ? 'Menyimpan Struk...' : 'Unduh Struk',
+                    _isDownloadingReceipt
+                        ? 'Menyimpan Struk...'
+                        : 'Unduh Struk',
                     style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
@@ -4172,277 +4178,282 @@ class _TiketPageState extends State<TiketPage>
                 ],
               ),
               child: Column(
-              children: [
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(22),
-                  decoration: const BoxDecoration(
-                    gradient: kGradient,
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(24),
-                    ),
-                  ),
-                  child: Column(
-                    children: [
-                      colorfulIcon(
-                        icon: Icons.pool_rounded,
-                        color: Colors.white,
-                        bgColor: Colors.white.withOpacity(0.2),
-                        boxSize: 48,
-                        size: 26,
+                children: [
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(22),
+                    decoration: const BoxDecoration(
+                      gradient: kGradient,
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(24),
                       ),
-                      const SizedBox(height: 10),
-                      Text(
-                        selectedPoolName,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
+                    ),
+                    child: Column(
+                      children: [
+                        colorfulIcon(
+                          icon: Icons.pool_rounded,
                           color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
+                          bgColor: Colors.white.withOpacity(0.2),
+                          boxSize: 48,
+                          size: 26,
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Pool ID: $normalizedPoolId ($selectedPoolId)',
-                        style: const TextStyle(
-                          color: Colors.white60,
-                          fontSize: 11,
+                        const SizedBox(height: 10),
+                        Text(
+                          selectedPoolName,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 6,
+                        const SizedBox(height: 2),
+                        Text(
+                          'Pool ID: $normalizedPoolId ($selectedPoolId)',
+                          style: const TextStyle(
+                            color: Colors.white60,
+                            fontSize: 11,
+                          ),
                         ),
-                        decoration: BoxDecoration(
-                          color: kGreen.withOpacity(.25),
-                          borderRadius: BorderRadius.circular(50),
-                          border: Border.all(color: kGreen.withOpacity(.5)),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.check_circle_rounded,
-                              color: kGreen,
-                              size: 14,
-                            ),
-                            SizedBox(width: 6),
-                            Text(
-                              'PAID — LUNAS',
-                              style: TextStyle(
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: kGreen.withOpacity(.25),
+                            borderRadius: BorderRadius.circular(50),
+                            border: Border.all(color: kGreen.withOpacity(.5)),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.check_circle_rounded,
                                 color: kGreen,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
+                                size: 14,
                               ),
-                            ),
-                          ],
+                              SizedBox(width: 6),
+                              Text(
+                                'PAID — LUNAS',
+                                style: TextStyle(
+                                  color: kGreen,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
 
-                Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    children: [
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: context.softBg,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: kBlue.withOpacity(0.2)),
-                        ),
-                        child: Column(
-                          children: [
-                            const Text(
-                              'KODE TIKET RESMI',
-                              style: TextStyle(
-                                fontSize: 9,
-                                color: Colors.grey,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 1,
+                  Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      children: [
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: context.softBg,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: kBlue.withOpacity(0.2)),
+                          ),
+                          child: Column(
+                            children: [
+                              const Text(
+                                'KODE TIKET RESMI',
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  color: Colors.grey,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 1,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              ticketId,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1,
-                                color: kDarkBlue,
+                              const SizedBox(height: 4),
+                              Text(
+                                ticketId,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1,
+                                  color: kDarkBlue,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
 
-                      const SizedBox(height: 14),
-                      const Divider(),
+                        const SizedBox(height: 14),
+                        const Divider(),
 
-                      receiptRow(Icons.pin_rounded, kBlue, 'Order ID', orderId),
-                      receiptRow(
-                        Icons.confirmation_number_rounded,
-                        kOrange,
-                        'Kode Tiket',
-                        ticketId,
-                      ),
-                      receiptRow(
-                        Icons.pool_rounded,
-                        kAqua,
-                        'ID Pool',
-                        '$normalizedPoolId ($selectedPoolId)',
-                      ),
-                      receiptRow(
-                        Icons.water_rounded,
-                        kBlue,
-                        'Kolam Renang',
-                        selectedPoolName,
-                      ),
-                      receiptRow(
-                        Icons.person_rounded,
-                        kPurple,
-                        'Nama Pemesan',
-                        nama.isEmpty ? '—' : nama,
-                      ),
-                      receiptRow(
-                        Icons.phone_in_talk_rounded,
-                        kGreen,
-                        'No. Telepon',
-                        phoneDisplay,
-                      ),
-                      receiptRow(
-                        Icons.calendar_month_rounded,
-                        kBlue,
-                        'Tanggal Kunjungan',
-                        selectedDateLabel.isEmpty ? '—' : selectedDateLabel,
-                      ),
-                      receiptRow(
-                        Icons.local_activity_rounded,
-                        kOrange,
-                        'Kategori',
-                        category == 'dewasa' ? 'Dewasa' : 'Anak-anak',
-                      ),
-                      receiptRow(
-                        Icons.group_rounded,
-                        kGreen,
-                        'Jumlah',
-                        qtyChild > 0
-                            ? '$qtyAdult Dewasa, $qtyChild Anak'
-                            : '$qtyAdult Dewasa',
-                      ),
-                      if (keterangan.isNotEmpty)
                         receiptRow(
-                          Icons.notes_rounded,
-                          kGold,
-                          'Keterangan',
-                          keterangan,
+                          Icons.pin_rounded,
+                          kBlue,
+                          'Order ID',
+                          orderId,
                         ),
-                      receiptRow(
-                        Icons.payment_rounded,
-                        kDarkBlue,
-                        'Metode Pembayaran',
-                        payLabel,
-                      ),
-                      receiptRow(
-                        Icons.price_change_rounded,
-                        kBlue,
-                        'Harga Tiket',
-                        rupiah(adultPrice),
-                      ),
-                      receiptRow(
-                        Icons.receipt_rounded,
-                        kAqua,
-                        'Biaya Admin',
-                        rupiah(adminFee),
-                      ),
-
-                      const SizedBox(height: 14),
-
-                      Container(
-                        padding: const EdgeInsets.all(15),
-                        decoration: BoxDecoration(
-                          gradient: kGradient,
-                          borderRadius: BorderRadius.circular(14),
+                        receiptRow(
+                          Icons.confirmation_number_rounded,
+                          kOrange,
+                          'Kode Tiket',
+                          ticketId,
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text(
-                              'Total Dibayarkan',
-                              style: TextStyle(
-                                color: Colors.white70,
-                                fontWeight: FontWeight.w700,
+                        receiptRow(
+                          Icons.pool_rounded,
+                          kAqua,
+                          'ID Pool',
+                          '$normalizedPoolId ($selectedPoolId)',
+                        ),
+                        receiptRow(
+                          Icons.water_rounded,
+                          kBlue,
+                          'Kolam Renang',
+                          selectedPoolName,
+                        ),
+                        receiptRow(
+                          Icons.person_rounded,
+                          kPurple,
+                          'Nama Pemesan',
+                          nama.isEmpty ? '—' : nama,
+                        ),
+                        receiptRow(
+                          Icons.phone_in_talk_rounded,
+                          kGreen,
+                          'No. Telepon',
+                          phoneDisplay,
+                        ),
+                        receiptRow(
+                          Icons.calendar_month_rounded,
+                          kBlue,
+                          'Tanggal Kunjungan',
+                          selectedDateLabel.isEmpty ? '—' : selectedDateLabel,
+                        ),
+                        receiptRow(
+                          Icons.local_activity_rounded,
+                          kOrange,
+                          'Kategori',
+                          category == 'dewasa' ? 'Dewasa' : 'Anak-anak',
+                        ),
+                        receiptRow(
+                          Icons.group_rounded,
+                          kGreen,
+                          'Jumlah',
+                          qtyChild > 0
+                              ? '$qtyAdult Dewasa, $qtyChild Anak'
+                              : '$qtyAdult Dewasa',
+                        ),
+                        if (keterangan.isNotEmpty)
+                          receiptRow(
+                            Icons.notes_rounded,
+                            kGold,
+                            'Keterangan',
+                            keterangan,
+                          ),
+                        receiptRow(
+                          Icons.payment_rounded,
+                          kDarkBlue,
+                          'Metode Pembayaran',
+                          payLabel,
+                        ),
+                        receiptRow(
+                          Icons.price_change_rounded,
+                          kBlue,
+                          'Harga Tiket',
+                          rupiah(adultPrice),
+                        ),
+                        receiptRow(
+                          Icons.receipt_rounded,
+                          kAqua,
+                          'Biaya Admin',
+                          rupiah(adminFee),
+                        ),
+
+                        const SizedBox(height: 14),
+
+                        Container(
+                          padding: const EdgeInsets.all(15),
+                          decoration: BoxDecoration(
+                            gradient: kGradient,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text(
+                                'Total Dibayarkan',
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
+                              Text(
+                                rupiah(totalPrice),
+                                style: const TextStyle(
+                                  color: kGold,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 12),
+
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(
+                              Icons.access_time_filled_rounded,
+                              size: 14,
+                              color: Colors.grey,
                             ),
+                            const SizedBox(width: 5),
                             Text(
-                              rupiah(totalPrice),
+                              'Dibayar: $paidTime',
                               style: const TextStyle(
-                                color: kGold,
-                                fontSize: 22,
-                                fontWeight: FontWeight.w800,
+                                fontSize: 11,
+                                color: Colors.grey,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ],
                         ),
-                      ),
-
-                      const SizedBox(height: 12),
-
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(
-                            Icons.access_time_filled_rounded,
-                            size: 14,
-                            color: Colors.grey,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            'Dibayar: $paidTime',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Colors.grey,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(15),
-                  decoration: BoxDecoration(
-                    color: context.softBg.withOpacity(.5),
-                    borderRadius: const BorderRadius.vertical(
-                      bottom: Radius.circular(24),
+                      ],
                     ),
                   ),
-                  child: const Text(
-                    '⚠️ Tunjukkan struk ini kepada petugas di pintu masuk.\n'
-                    'Tiket berlaku pada tanggal kunjungan yang tertera.\n'
-                    'Hubungi Customer Care Nexpool jika ada pertanyaan.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: Colors.grey,
-                      height: 1.5,
+
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(15),
+                    decoration: BoxDecoration(
+                      color: context.softBg.withOpacity(.5),
+                      borderRadius: const BorderRadius.vertical(
+                        bottom: Radius.circular(24),
+                      ),
+                    ),
+                    child: const Text(
+                      '⚠️ Tunjukkan struk ini kepada petugas di pintu masuk.\n'
+                      'Tiket berlaku pada tanggal kunjungan yang tertera.\n'
+                      'Hubungi Customer Care Nexpool jika ada pertanyaan.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: Colors.grey,
+                        height: 1.5,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
-      ),
 
         const SizedBox(height: 20),
 
@@ -4453,8 +4464,9 @@ class _TiketPageState extends State<TiketPage>
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed:
-                      _isDownloadingReceipt ? null : _downloadStep5Receipt,
+                  onPressed: _isDownloadingReceipt
+                      ? null
+                      : _downloadStep5Receipt,
                   icon: _isDownloadingReceipt
                       ? const SizedBox(
                           width: 18,
@@ -5002,19 +5014,19 @@ class _TiketPageState extends State<TiketPage>
       case 'paid':
         statusFg = const Color(0xff087f65);
         statusBg = const Color(0xffe3fff7);
-        statusLabel = 'PAID';
+        statusLabel = 'LUNAS';
         statusIcon = Icons.check_circle_rounded;
         break;
       case 'cancelled':
         statusFg = kRed;
         statusBg = kRedSoft;
-        statusLabel = 'CANCELLED';
+        statusLabel = 'DIBATALKAN';
         statusIcon = Icons.cancel_rounded;
         break;
       default:
         statusFg = kOrange;
         statusBg = kOrangeSoft;
-        statusLabel = 'PENDING';
+        statusLabel = 'MENUNGGU';
         statusIcon = Icons.access_time_filled_rounded;
     }
 
@@ -5023,186 +5035,338 @@ class _TiketPageState extends State<TiketPage>
         ticket['poolId']?.toString() ?? normalizePoolId(selectedPoolId);
     final cardTicketId =
         ticket['ticketId']?.toString() ?? ticket['orderId']?.toString() ?? '—';
+    final orderId = ticket['orderId']?.toString() ?? cardTicketId;
+    final visitDate = ticket['date']?.toString() ?? '—';
+    final quantity = ticket['qty']?.toString() ?? '—';
+    final paymentMethod = ticket['payment']?.toString() ?? '—';
+    final total = rupiah(ticket['total'] as int? ?? 0);
+    final paidAt = ticket['paidAt']?.toString() ?? '';
+    final accent = status == 'paid'
+        ? const Color(0xff10b981)
+        : status == 'cancelled'
+        ? kRed
+        : kOrange;
 
-    return pad20(
-      infoBox(
-        color: context.cardBg,
-        radius: 18,
-        pad: 16,
-        border: status == 'cancelled'
-            ? Colors.grey.shade300
-            : status == 'pending'
-            ? kOrange.withOpacity(.3)
-            : Colors.grey.shade200,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 7, 20, 13),
+      child: Container(
+        decoration: BoxDecoration(
+          color: context.cardBg,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: context.softBg),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(context.isDark ? .12 : .045),
+              blurRadius: 18,
+              offset: const Offset(0, 7),
+            ),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
+            Container(height: 4, color: accent),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 15, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        '#${ticket['orderId'] ?? cardTicketId}',
-                        style: const TextStyle(
-                          color: Colors.grey,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'KODE RESERVASI',
+                              style: TextStyle(
+                                color: context.mutedText,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: .8,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              orderId,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: context.textMain,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        ticket['name']?.toString() ?? '—',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
+                      const SizedBox(width: 8),
+                      badge(statusLabel, statusFg, statusBg, icon: statusIcon),
+                    ],
+                  ),
+                  if (resched > 0) ...[
+                    const SizedBox(height: 10),
+                    badge(
+                      'Pernah dijadwalkan ulang $resched×',
+                      kPurple,
+                      kPurpleSoft,
+                      icon: Icons.sync_rounded,
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: kBlue.withOpacity(context.isDark ? .13 : .07),
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    child: Row(
+                      children: [
+                        colorfulIcon(
+                          icon: Icons.pool_rounded,
+                          color: kAqua,
+                          boxSize: 38,
+                          size: 19,
+                          radius: 12,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                cardPoolName,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: context.textMain,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                '$cardPoolId  ·  Kode tiket $cardTicketId',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: context.mutedText,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _ticketDetailTile(
+                          Icons.calendar_month_rounded,
+                          kBlue,
+                          'Tanggal kunjungan',
+                          visitDate,
+                        ),
+                      ),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: _ticketDetailTile(
+                          Icons.group_rounded,
+                          kGreen,
+                          'Jumlah tiket',
+                          quantity,
                         ),
                       ),
                     ],
                   ),
-                ),
-                badge(statusLabel, statusFg, statusBg, icon: statusIcon),
-              ],
-            ),
-
-            if (resched > 0) ...[
-              const SizedBox(height: 8),
-              badge(
-                'Pernah Reschedule $resched×',
-                kPurple,
-                kPurpleSoft,
-                icon: Icons.sync_rounded,
-              ),
-            ],
-
-            const SizedBox(height: 12),
-
-            ticketInfo(Icons.pool_rounded, kAqua, 'Kolam', cardPoolName),
-            ticketInfo(Icons.pin_rounded, kPurple, 'ID Pool', cardPoolId),
-            ticketInfo(
-              Icons.confirmation_number_rounded,
-              kOrange,
-              'Kode Tiket',
-              cardTicketId,
-            ),
-            ticketInfo(
-              Icons.calendar_month_rounded,
-              kBlue,
-              'Tanggal Kunjungan',
-              ticket['date']?.toString() ?? '—',
-            ),
-            ticketInfo(
-              Icons.group_rounded,
-              kGreen,
-              'Jumlah',
-              ticket['qty']?.toString() ?? '—',
-            ),
-            ticketInfo(
-              Icons.payment_rounded,
-              kDarkBlue,
-              'Bayar via',
-              ticket['payment']?.toString() ?? '—',
-            ),
-            ticketInfo(
-              Icons.monetization_on_rounded,
-              kGold,
-              'Total Pembayaran',
-              rupiah(ticket['total'] as int? ?? 0),
-            ),
-
-            if (status == 'paid' &&
-                ticket['paidAt'] != null &&
-                ticket['paidAt'].toString().isNotEmpty)
-              ticketInfo(
-                Icons.access_time_filled_rounded,
-                kGreen,
-                'Waktu Bayar',
-                ticket['paidAt'].toString(),
-              ),
-
-            const SizedBox(height: 14),
-
-            if (status == 'paid') ...[
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => showReceiptFromTicket(ticket),
-                      icon: const Icon(Icons.receipt_long_rounded, size: 15),
-                      label: const Text(
-                        'Lihat Struk',
-                        style: TextStyle(fontSize: 11),
+                  const SizedBox(height: 9),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _ticketDetailTile(
+                          Icons.payment_rounded,
+                          kDarkBlue,
+                          'Metode bayar',
+                          paymentMethod,
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: _ticketDetailTile(
+                          Icons.payments_rounded,
+                          kOrange,
+                          'Total pembayaran',
+                          total,
+                          emphasized: true,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: () => openReschedule(index),
-                      icon: const Icon(Icons.sync_rounded, size: 15),
-                      label: const Text(
-                        'Reschedule',
-                        style: TextStyle(fontSize: 11),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: kPurpleSoft,
-                        foregroundColor: kPurple,
-                        elevation: 0,
-                      ),
+                  if (status == 'paid' && paidAt.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.check_circle_outline_rounded,
+                          size: 15,
+                          color: statusFg,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            'Dibayar $paidAt',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: context.mutedText,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
+                  ],
+                  const SizedBox(height: 14),
+                  _buildTicketActions(index, ticket, status),
                 ],
               ),
-            ] else if (status == 'pending') ...[
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => showReceiptFromTicket(ticket),
-                      icon: const Icon(Icons.receipt_long_rounded, size: 15),
-                      label: const Text(
-                        'Detail',
-                        style: TextStyle(fontSize: 11),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: () => cancelTransaction(index),
-                      icon: const Icon(Icons.cancel_rounded, size: 15),
-                      label: const Text(
-                        'Batalkan',
-                        style: TextStyle(fontSize: 11),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: kRedSoft,
-                        foregroundColor: kRed,
-                        elevation: 0,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ] else ...[
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () => showReceiptFromTicket(ticket),
-                  icon: const Icon(Icons.receipt_long_rounded, size: 15),
-                  label: const Text(
-                    'Lihat Detail',
-                    style: TextStyle(fontSize: 11),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ],
         ),
       ),
-      bottom: 12,
+    );
+  }
+
+  Widget _ticketDetailTile(
+    IconData icon,
+    Color color,
+    String label,
+    String value, {
+    bool emphasized = false,
+  }) {
+    return Container(
+      constraints: const BoxConstraints(minHeight: 76),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: context.pageBg,
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: context.softBg),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 14, color: color),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: context.mutedText,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: emphasized ? kBlue : context.textMain,
+              fontSize: emphasized ? 12 : 11,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTicketActions(
+    int index,
+    Map<String, dynamic> ticket,
+    String status,
+  ) {
+    final isPaid = status == 'paid';
+    final isPending = status == 'pending';
+
+    return Row(
+      children: [
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: () => showReceiptFromTicket(ticket),
+            icon: Icon(
+              isPending ? Icons.receipt_long_rounded : Icons.receipt_rounded,
+              size: 16,
+            ),
+            label: Text(
+              isPaid
+                  ? 'Lihat Struk'
+                  : isPending
+                  ? 'Detail'
+                  : 'Lihat Detail',
+            ),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: kDarkBlue,
+              side: BorderSide(color: kDarkBlue.withOpacity(.35)),
+              padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
+              textStyle: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ),
+        ),
+        if (isPaid || isPending) ...[
+          const SizedBox(width: 9),
+          Expanded(
+            child: ElevatedButton.icon(
+              onPressed: isPaid
+                  ? () => openReschedule(index)
+                  : () => cancelTransaction(index),
+              icon: Icon(
+                isPaid ? Icons.sync_rounded : Icons.cancel_rounded,
+                size: 16,
+              ),
+              label: Text(isPaid ? 'Reschedule' : 'Batalkan'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: isPaid ? kPurpleSoft : kRedSoft,
+                foregroundColor: isPaid ? kPurple : kRed,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(
+                  vertical: 11,
+                  horizontal: 8,
+                ),
+                textStyle: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 
@@ -5342,13 +5506,18 @@ class _TiketPageState extends State<TiketPage>
     String paymentStatus,
   ) {
     final quantity = ticket['qty']?.toString() ?? '';
-    final adultMatch = RegExp(r'(\d+)\s*Dewasa', caseSensitive: false)
-        .firstMatch(quantity);
-    final childMatch = RegExp(r'(\d+)\s*Anak', caseSensitive: false)
-        .firstMatch(quantity);
+    final adultMatch = RegExp(
+      r'(\d+)\s*Dewasa',
+      caseSensitive: false,
+    ).firstMatch(quantity);
+    final childMatch = RegExp(
+      r'(\d+)\s*Anak',
+      caseSensitive: false,
+    ).firstMatch(quantity);
     final adultCount = _receiptInteger(
       ticket['adultQty'],
-      fallback: int.tryParse(adultMatch?.group(1) ?? '') ??
+      fallback:
+          int.tryParse(adultMatch?.group(1) ?? '') ??
           int.tryParse(quantity) ??
           0,
     );
@@ -5368,7 +5537,8 @@ class _TiketPageState extends State<TiketPage>
       ),
     );
     final itemsTotal = adultCount * unitPrice;
-    final ticketCode = ticket['ticketId']?.toString() ??
+    final ticketCode =
+        ticket['ticketId']?.toString() ??
         ticket['reservationCode']?.toString() ??
         '—';
     final orderIdValue = ticket['orderId']?.toString() ?? '—';
@@ -5420,8 +5590,9 @@ class _TiketPageState extends State<TiketPage>
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final availableWidth =
-            constraints.maxWidth.isFinite ? constraints.maxWidth : 360.0;
+        final availableWidth = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : 360.0;
         final canvasWidth = math.min(360.0, availableWidth);
         final paperWidth = math.min(320.0, math.max(0.0, canvasWidth - 24));
 
@@ -5519,9 +5690,7 @@ class _TiketPageState extends State<TiketPage>
                           Expanded(
                             child: Text(
                               'TOTAL',
-                              style: mono.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
+                              style: mono.copyWith(fontWeight: FontWeight.w800),
                             ),
                           ),
                           Text(
@@ -5563,10 +5732,7 @@ class _TiketPageState extends State<TiketPage>
                       const SizedBox(height: 12),
                       _receiptDashedLine(),
                       const SizedBox(height: 12),
-                      Text(
-                        'Order ID',
-                        style: secondary.copyWith(fontSize: 11),
-                      ),
+                      Text('Order ID', style: secondary.copyWith(fontSize: 11)),
                       const SizedBox(height: 3),
                       Text(
                         orderIdValue,
@@ -5720,6 +5886,7 @@ class _TiketPageState extends State<TiketPage>
   void openReschedule(int index) {
     final ticket = myTickets[index];
     DateTime? newDate;
+    bool isSubmitting = false;
 
     showModalBottomSheet(
       context: context,
@@ -5729,15 +5896,6 @@ class _TiketPageState extends State<TiketPage>
         return StatefulBuilder(
           builder: (context, setModalState) {
             final availableDates = datesFrom(29, offset: 1);
-            final baseWeekday = weekdayPrice > 0 ? weekdayPrice : 15000;
-            final baseWeekend = weekendPrice > 0 ? weekendPrice : 20000;
-
-            final newPrice = newDate != null && isWeekendDate(newDate!)
-                ? baseWeekend
-                : baseWeekday;
-            final currentPrice =
-                (ticket['total'] as num?)?.toInt() ?? baseWeekday;
-            final diff = newPrice - currentPrice;
 
             final cardPoolName =
                 ticket['poolName']?.toString() ?? selectedPoolName;
@@ -5863,8 +6021,8 @@ class _TiketPageState extends State<TiketPage>
                                 ),
                                 const SizedBox(height: 7),
                                 const Text(
-                                  '• Hanya dapat dilakukan sebelum tanggal kunjungan.\n'
-                                  '• Maksimal H-1 dari tanggal kunjungan.\n'
+                                  '• Reschedule dapat dilakukan sampai tanggal kunjungan.\n'
+                                  '• Tanggal baru harus setelah hari ini.\n'
                                   '• Tanggal baru harus memiliki kuota tersisa.\n'
                                   '• Jika harga weekend lebih mahal, bayar selisih.',
                                   style: TextStyle(fontSize: 11, height: 1.5),
@@ -5892,27 +6050,6 @@ class _TiketPageState extends State<TiketPage>
                             onPick: (d) => setModalState(() => newDate = d),
                           ),
 
-                          if (newDate != null) ...[
-                            const SizedBox(height: 10),
-                            infoBox(
-                              color: const Color(0xffe8fff8),
-                              child: Text(
-                                'Tanggal Baru: ${formatDate(newDate!)}\n'
-                                '${diff > 0
-                                    ? 'Harga lebih mahal ${rupiah(diff)}'
-                                    : diff < 0
-                                    ? 'Harga lebih murah ${rupiah(diff.abs())}'
-                                    : 'Harga sama (tidak ada selisih)'}',
-                                style: const TextStyle(
-                                  color: Color(0xff087f65),
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  height: 1.5,
-                                ),
-                              ),
-                            ),
-                          ],
-
                           const SizedBox(height: 12),
                         ],
                       ),
@@ -5936,26 +6073,104 @@ class _TiketPageState extends State<TiketPage>
                       Expanded(
                         flex: 2,
                         child: ElevatedButton(
-                          onPressed: newDate == null
+                          onPressed: newDate == null || isSubmitting
                               ? null
-                              : () {
-                                  setState(() {
-                                    myTickets[index]['date'] = formatShortDate(
-                                      newDate!,
+                              : () async {
+                                  setModalState(() => isSubmitting = true);
+                                  final selectedNewDate = newDate!;
+                                  final savedReservationCode =
+                                      ticket['reservationCode']
+                                          ?.toString()
+                                          .trim();
+                                  final ticketCode =
+                                      savedReservationCode?.isNotEmpty == true
+                                      ? savedReservationCode!
+                                      : ticket['ticketId']?.toString().trim() ??
+                                            '';
+                                  final savedPhone = ticket['customerPhone']
+                                      ?.toString()
+                                      .trim();
+                                  final phone = savedPhone?.isNotEmpty == true
+                                      ? savedPhone!
+                                      : telepon.trim();
+                                  final dateValue =
+                                      '${selectedNewDate.year}-'
+                                      '${selectedNewDate.month.toString().padLeft(2, '0')}-'
+                                      '${selectedNewDate.day.toString().padLeft(2, '0')}';
+
+                                  try {
+                                    if (ticketCode.trim().isEmpty) {
+                                      throw Exception(
+                                        'Kode reservasi tidak tersedia. Muat ulang tiket atau hubungi admin.',
+                                      );
+                                    }
+
+                                    final updatedReservation =
+                                        await ApiService.rescheduleReservasi(
+                                          kodeReservasi: ticketCode,
+                                          noHp: phone,
+                                          tanggalKunjungan: dateValue,
+                                        );
+                                    final confirmedDate =
+                                        DateTime.tryParse(
+                                          updatedReservation['tanggal_kunjungan']
+                                                  ?.toString() ??
+                                              '',
+                                        ) ??
+                                        selectedNewDate;
+
+                                    if (!mounted) return;
+                                    setState(() {
+                                      myTickets[index]['date'] =
+                                          formatShortDate(confirmedDate);
+                                      myTickets[index]['visitDate'] =
+                                          confirmedDate.toIso8601String();
+                                      myTickets[index]['reschedule'] =
+                                          (myTickets[index]['reschedule']
+                                                  as int? ??
+                                              0) +
+                                          1;
+                                    });
+
+                                    var historySaved = true;
+                                    try {
+                                      await _persistSavedTickets();
+                                    } catch (error) {
+                                      historySaved = false;
+                                      debugPrint(
+                                        'Tanggal reschedule tersimpan di server, tetapi riwayat lokal gagal disimpan: $error',
+                                      );
+                                    }
+
+                                    if (!mounted) return;
+                                    Navigator.pop(context);
+                                    showMessage(
+                                      historySaved
+                                          ? 'Reschedule berhasil ke ${formatShortDate(confirmedDate)}'
+                                          : 'Tanggal berhasil diubah di server, tetapi gagal disimpan di riwayat lokal.',
                                     );
-                                    myTickets[index]['reschedule'] =
-                                        (myTickets[index]['reschedule']
-                                                as int? ??
-                                            0) +
-                                        1;
-                                  });
-                                  Navigator.pop(context);
-                                  showMessage(
-                                    'Reschedule berhasil ke ${formatShortDate(newDate!)}',
-                                  );
+                                  } catch (error) {
+                                    if (!mounted) return;
+                                    setModalState(() => isSubmitting = false);
+                                    showMessage(
+                                      error.toString().replaceFirst(
+                                        'Exception: ',
+                                        '',
+                                      ),
+                                    );
+                                  }
                                 },
                           style: primaryStyle,
-                          child: const Text('Konfirmasi Reschedule'),
+                          child: isSubmitting
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text('Konfirmasi Reschedule'),
                         ),
                       ),
                     ],
