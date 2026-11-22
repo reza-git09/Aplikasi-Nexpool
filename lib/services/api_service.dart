@@ -10,8 +10,10 @@ class ApiService {
   // =========================================================
   // ALAMAT API LARAVEL
 
-  static const String defaultBaseUrl = 'http://192.168.1.25:8000/api';
-  static String _baseUrl = defaultBaseUrl;
+  static const String _webBaseUrl = 'http://localhost:8000/api';
+  static const String _deviceBaseUrl = 'http://192.168.1.13:8000/api';
+  static String get defaultBaseUrl => kIsWeb ? _webBaseUrl : _deviceBaseUrl;
+  static String _baseUrl = kIsWeb ? _webBaseUrl : _deviceBaseUrl;
 
   static String get baseUrl => _baseUrl;
   static set baseUrl(String value) => _baseUrl = value.trim();
@@ -171,6 +173,7 @@ class ApiService {
   static Future<List<Map<String, dynamic>>> getPromos({
     String? poolId,
     DateTime? visitDate,
+    bool includeUpcoming = false,
   }) async {
     try {
       final queryParameters = <String, String>{};
@@ -182,6 +185,9 @@ class ApiService {
             '${visitDate.year.toString().padLeft(4, '0')}-'
             '${visitDate.month.toString().padLeft(2, '0')}-'
             '${visitDate.day.toString().padLeft(2, '0')}';
+      }
+      if (includeUpcoming) {
+        queryParameters['include_upcoming'] = '1';
       }
 
       final uri = Uri.parse('$baseUrl/promo').replace(
@@ -542,10 +548,43 @@ class ApiService {
   }
 
   // =========================================================
-  // RESCHEDULE RESERVASI LUNAS
+  // RESCHEDULE RESERVASI
   // =========================================================
 
-  static Future<Map<String, dynamic>> rescheduleReservasi({
+  static Future<Map<String, dynamic>> getRescheduleQuote({
+    required String kodeReservasi,
+    required String noHp,
+    required String tanggalKunjungan,
+  }) async {
+    try {
+      final encodedCode = Uri.encodeComponent(kodeReservasi);
+      final uri =
+          Uri.parse('$baseUrl/reservasi/kode/$encodedCode/reschedule/quote')
+              .replace(
+                queryParameters: {
+                  'no_hp': noHp,
+                  'tanggal_kunjungan': tanggalKunjungan,
+                },
+              );
+      final response = await http
+          .get(uri, headers: {'Accept': 'application/json'})
+          .timeout(_timeout);
+
+      final data = _decodeResponse(response);
+      if (response.statusCode == 200 && data['success'] == true) {
+        return Map<String, dynamic>.from(data['data'] ?? {});
+      }
+
+      throw Exception(
+        data['message']?.toString() ?? 'Gagal menghitung selisih reschedule.',
+      );
+    } catch (e) {
+      debugPrint('ERROR QUOTE RESCHEDULE: $e');
+      rethrow;
+    }
+  }
+
+  static Future<Map<String, dynamic>> requestReschedule({
     required String kodeReservasi,
     required String noHp,
     required String tanggalKunjungan,
@@ -554,7 +593,7 @@ class ApiService {
       final encodedCode = Uri.encodeComponent(kodeReservasi);
       final uri = Uri.parse('$baseUrl/reservasi/kode/$encodedCode/reschedule');
       final response = await http
-          .put(
+          .post(
             uri,
             headers: {
               'Accept': 'application/json',
@@ -568,15 +607,84 @@ class ApiService {
           .timeout(_timeout);
 
       final data = _decodeResponse(response);
+      if (response.statusCode == 201 && data['success'] == true) {
+        return Map<String, dynamic>.from(data['data'] ?? {});
+      }
+
+      throw Exception(
+        data['message']?.toString() ?? 'Gagal mengajukan reschedule.',
+      );
+    } catch (e) {
+      debugPrint('ERROR REQUEST RESCHEDULE: $e');
+      rethrow;
+    }
+  }
+
+  static Future<Map<String, dynamic>> getRescheduleStatus({
+    required String kodeReservasi,
+    required String noHp,
+  }) async {
+    try {
+      final encodedCode = Uri.encodeComponent(kodeReservasi);
+      final uri = Uri.parse('$baseUrl/reservasi/kode/$encodedCode/reschedule')
+          .replace(queryParameters: {'no_hp': noHp});
+      final response = await http
+          .get(uri, headers: {'Accept': 'application/json'})
+          .timeout(_timeout);
+
+      final data = _decodeResponse(response);
       if (response.statusCode == 200 && data['success'] == true) {
         return Map<String, dynamic>.from(data['data'] ?? {});
       }
 
       throw Exception(
-        data['message']?.toString() ?? 'Gagal memperbarui tanggal kunjungan.',
+        data['message']?.toString() ?? 'Gagal memuat status reschedule.',
       );
     } catch (e) {
-      debugPrint('ERROR RESCHEDULE RESERVASI: $e');
+      debugPrint('ERROR GET RESCHEDULE STATUS: $e');
+      rethrow;
+    }
+  }
+
+  static Future<Map<String, dynamic>> createRescheduleQrisPayment({
+    required String kodeReservasi,
+    required String noHp,
+    required int requestId,
+    required String customerName,
+    required String customerEmail,
+  }) async {
+    try {
+      final encodedCode = Uri.encodeComponent(kodeReservasi);
+      final uri = Uri.parse(
+        '$baseUrl/reservasi/kode/$encodedCode/reschedule/$requestId/payment',
+      );
+      final response = await http
+          .post(
+            uri,
+            headers: {
+              'Accept': 'application/json',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode({
+              'reservation_code': kodeReservasi,
+              'no_hp': noHp,
+              'customer_name': customerName,
+              'customer_email': customerEmail,
+            }),
+          )
+          .timeout(_timeout);
+
+      final data = _decodeResponse(response);
+      if ((response.statusCode == 200 || response.statusCode == 201) &&
+          data['status'] == 'success') {
+        return data;
+      }
+
+      throw Exception(
+        data['message']?.toString() ?? 'Gagal membuat pembayaran selisih.',
+      );
+    } catch (e) {
+      debugPrint('ERROR CREATE RESCHEDULE PAYMENT: $e');
       rethrow;
     }
   }
