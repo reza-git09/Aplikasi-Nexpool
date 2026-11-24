@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
@@ -73,15 +75,10 @@ class _LoginPageState extends State<LoginPage>
       if (!mounted) return;
 
       if (nama != null) {
-        _showMessage(
+        _showSuccessMessage(
           'Login berhasil. Selamat datang, $nama!',
           Colors.green.shade700,
         );
-
-        await Future.delayed(const Duration(milliseconds: 400));
-
-        if (!mounted) return;
-
         Navigator.pop(context, true);
       } else {
         _showMessage(
@@ -103,6 +100,69 @@ class _LoginPageState extends State<LoginPage>
         setState(() => isLoading = false);
       }
     }
+  }
+
+  void _showSuccessMessage(String message, Color color) {
+    final overlay = Overlay.of(context, rootOverlay: true);
+    late final OverlayEntry entry;
+    entry = OverlayEntry(
+      builder: (overlayContext) => Positioned(
+        top: 0,
+        left: 16,
+        right: 16,
+        child: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Material(
+              color: Colors.transparent,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.18),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.check_circle_rounded,
+                      color: Colors.white,
+                      size: 22,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        message,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    overlay.insert(entry);
+    Timer(const Duration(seconds: 3), () {
+      if (entry.mounted) entry.remove();
+    });
   }
 
   void _showMessage(String message, Color color) {
@@ -414,21 +474,21 @@ class _LoginPageState extends State<LoginPage>
                                 ),
                                 const SizedBox(height: 25),
 
-                                const Text(
+                                Text(
                                   'Selamat Datang 👋',
                                   style: TextStyle(
                                     fontSize: 25,
                                     fontWeight: FontWeight.w900,
-                                    color: navy,
+                                    color: context.textMain,
                                     letterSpacing: -0.5,
                                   ),
                                 ),
                                 const SizedBox(height: 8),
-                                const Text(
+                                Text(
                                   'Masuk ke akunmu untuk melanjutkan '
                                   'pemesanan tiket kolam renang.',
                                   style: TextStyle(
-                                    color: Color(0xFF8490A3),
+                                    color: context.mutedText,
                                     fontSize: 13,
                                     height: 1.6,
                                   ),
@@ -468,7 +528,7 @@ class _LoginPageState extends State<LoginPage>
                                       obscurePassword
                                           ? Icons.visibility_off_rounded
                                           : Icons.visibility_rounded,
-                                      color: const Color(0xFF73829A),
+                                      color: context.mutedText,
                                       size: 21,
                                     ),
                                   ),
@@ -483,7 +543,9 @@ class _LoginPageState extends State<LoginPage>
                                         ? null
                                         : _goToForgotPassword,
                                     style: TextButton.styleFrom(
-                                      foregroundColor: blue,
+                                      foregroundColor: context.isDark
+                                          ? const Color(0xFF80D9E8)
+                                          : blue,
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 12,
                                         vertical: 8,
@@ -618,7 +680,7 @@ class _LoginPageState extends State<LoginPage>
                                           fontSize: 10,
                                           letterSpacing: 1,
                                           fontWeight: FontWeight.w700,
-                                          color: Colors.blueGrey.shade400,
+                                          color: context.mutedText,
                                         ),
                                       ),
                                     ),
@@ -630,12 +692,12 @@ class _LoginPageState extends State<LoginPage>
 
                                 const SizedBox(height: 12),
 
-                                const Center(
+                                Center(
                                   child: Text(
                                     'Belum punya akun NEXPOOL?',
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
-                                      color: Color(0xFF8490A3),
+                                      color: context.mutedText,
                                       fontSize: 13,
                                     ),
                                   ),
@@ -648,7 +710,9 @@ class _LoginPageState extends State<LoginPage>
                                   child: TextButton(
                                     onPressed: isLoading ? null : _goToRegister,
                                     style: TextButton.styleFrom(
-                                      foregroundColor: navy,
+                                      foregroundColor: context.isDark
+                                          ? const Color(0xFF80D9E8)
+                                          : navy,
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 18,
                                         vertical: 10,
