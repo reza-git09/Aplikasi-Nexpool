@@ -24,9 +24,8 @@ extension _TicketHistoryUi on _TiketPageState {
     final visitDate = DateTime.tryParse(ticket['visitDate']?.toString() ?? '');
     if (visitDate == null) return false;
 
-    return !DateUtils.dateOnly(visitDate).isBefore(
-      DateUtils.dateOnly(DateTime.now()),
-    );
+    return !DateUtils.dateOnly(visitDate)
+        .isBefore(DateUtils.dateOnly(DateTime.now()));
   }
 
   Widget _buildTicketOverview() {
@@ -531,7 +530,8 @@ extension _TicketHistoryUi on _TiketPageState {
   ) {
     final isPaid = status == 'paid';
     final isPending = status == 'pending';
-    final isActive = isPaid && _isTicketActive(ticket);
+    final resched = ticket['reschedule'] as int? ?? 0;
+    final canReschedule = isPaid && resched == 0 && _isTicketActive(ticket);
 
     return Row(
       children: [
@@ -569,21 +569,23 @@ extension _TicketHistoryUi on _TiketPageState {
             child: ElevatedButton.icon(
               onPressed: isPending
                   ? () => cancelTransaction(index)
-                  : isActive
+                  : canReschedule
                   ? () => openReschedule(index)
                   : null,
               icon: Icon(
                 isPaid ? Icons.sync_rounded : Icons.cancel_rounded,
                 size: 16,
               ),
-              label: Text(isPaid ? 'Reschedule' : 'Batalkan'),
+              label: Text(
+                isPaid && resched > 0 ? 'Reschedule Terpakai' : 'Reschedule',
+              ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: isActive
+                backgroundColor: canReschedule
                     ? kPurpleSoft
                     : isPending
                     ? kRedSoft
                     : context.softBg,
-                foregroundColor: isActive
+                foregroundColor: canReschedule
                     ? kPurple
                     : isPending
                     ? kRed
@@ -748,7 +750,9 @@ extension _TicketHistoryUi on _TiketPageState {
             : 0,
       ),
     );
-    final itemsTotal = adultCount * unitPrice;
+    final childUnitPrice = _receiptInteger(ticket['childPrice']);
+    final childItemsTotal = childCount * childUnitPrice;
+    final itemsTotal = (adultCount * unitPrice) + childItemsTotal;
     final promoDiscount = _receiptInteger(ticket['promoDiscount']);
     final promoName = ticket['promoName']?.toString() ?? '';
     final payableTotal = _receiptInteger(
@@ -904,7 +908,10 @@ extension _TicketHistoryUi on _TiketPageState {
                           alignment: Alignment.centerLeft,
                           child: Text('Tiket Anak', style: mono),
                         ),
-                        itemAmount('$childCount x Gratis', '0'),
+                        itemAmount(
+                          '$childCount x ${childUnitPrice > 0 ? _receiptAmount(childUnitPrice) : 'Gratis'}',
+                          _receiptAmount(childItemsTotal),
+                        ),
                       ],
                       itemAmount('Biaya admin', _receiptAmount(fee)),
                       if (promoDiscount > 0)
