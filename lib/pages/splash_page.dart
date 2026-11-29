@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show FontFeature;
 
@@ -45,6 +46,9 @@ class SplashPage extends StatefulWidget {
 class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
   static const Color _navy = Color(0xFF173F7A);
   static const Color _sky = Color(0xFF3688E8);
+
+  final Set<Timer> _pendingTimers = <Timer>{};
+  final Completer<void> _disposed = Completer<void>();
 
   late final AnimationController _intro; // logo & teks muncul
   late final AnimationController _fillCtrl; // air naik + bar + persen
@@ -136,13 +140,13 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
   }
 
   Future<void> _start() async {
-    final Future<void> minWait = Future<void>.delayed(widget.minDuration);
+    final Future<void> minWait = _wait(widget.minDuration);
 
     try {
       final Future<void>? work = widget.preload?.call();
       await Future.wait<void>([
         minWait,
-        if (work != null) work.timeout(widget.maxPreloadWait),
+        if (work != null) _waitForPreload(work),
       ]);
     } catch (e) {
       // Persiapan gagal / terlalu lama: tetap lanjut ke aplikasi.
@@ -153,7 +157,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
     if (!mounted) return;
 
     // Jeda singkat supaya 100% sempat terlihat.
-    await Future<void>.delayed(const Duration(milliseconds: 250));
+    await _wait(const Duration(milliseconds: 250));
     if (!mounted) return;
 
     Navigator.of(context).pushReplacement(
@@ -178,8 +182,49 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
     );
   }
 
+  Future<void> _wait(Duration duration) {
+    final Completer<void> timerCompleted = Completer<void>();
+    late final Timer timer;
+    timer = Timer(duration, () {
+      _pendingTimers.remove(timer);
+      if (!timerCompleted.isCompleted) timerCompleted.complete();
+    });
+    _pendingTimers.add(timer);
+
+    return Future.any<void>([timerCompleted.future, _disposed.future])
+        .whenComplete(() {
+          timer.cancel();
+          _pendingTimers.remove(timer);
+        });
+  }
+
+  Future<void> _waitForPreload(Future<void> work) {
+    final Completer<void> timedOut = Completer<void>();
+    late final Timer timer;
+    timer = Timer(widget.maxPreloadWait, () {
+      _pendingTimers.remove(timer);
+      if (!timedOut.isCompleted) {
+        timedOut.completeError(
+          TimeoutException('Splash preload timed out', widget.maxPreloadWait),
+        );
+      }
+    });
+    _pendingTimers.add(timer);
+
+    return Future.any<void>([work, timedOut.future, _disposed.future])
+        .whenComplete(() {
+          timer.cancel();
+          _pendingTimers.remove(timer);
+        });
+  }
+
   @override
   void dispose() {
+    if (!_disposed.isCompleted) _disposed.complete();
+    for (final Timer timer in _pendingTimers) {
+      timer.cancel();
+    }
+    _pendingTimers.clear();
     _intro.dispose();
     _fillCtrl.dispose();
     _wave.dispose();
