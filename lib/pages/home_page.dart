@@ -344,6 +344,13 @@ class _HomePageState extends State<HomePage>
     widget.onSessionChanged?.call();
   }
 
+  Future<bool> _ensureLoggedIn() async {
+    if (_isLoggedIn) return true;
+
+    await _openLogin();
+    return mounted && _isLoggedIn;
+  }
+
   Future<void> _openNotifications() async {
     await Navigator.push(
       context,
@@ -1899,7 +1906,9 @@ class _HomePageState extends State<HomePage>
               Icons.add_shopping_cart_rounded,
               'Beli Tiket',
               const Color(0xFF00B4D8),
-              () {
+              () async {
+                if (!await _ensureLoggedIn()) return;
+
                 if (selectedPool == 0 || selectedPool > pools.length) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
@@ -1946,7 +1955,9 @@ class _HomePageState extends State<HomePage>
               Icons.confirmation_number_rounded,
               'Tiket Saya',
               const Color(0xFFFFB703),
-              () {
+              () async {
+                if (!await _ensureLoggedIn()) return;
+
                 Navigator.push(
                   context,
                   MaterialPageRoute(

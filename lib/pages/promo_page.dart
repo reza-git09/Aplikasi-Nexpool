@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../services/auth_service.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import 'login_page.dart';
 import 'tiket_page.dart';
 
 class PromoPage extends StatefulWidget {
@@ -114,8 +116,16 @@ class _PromoPageState extends State<PromoPage>
         end.day == today.day;
   }
 
-  void _use(Map<String, dynamic> promo) {
+  Future<void> _use(Map<String, dynamic> promo) async {
     HapticFeedback.mediumImpact();
+    if (!await AuthService.isLoggedIn()) {
+      await Navigator.push<bool>(
+        context,
+        MaterialPageRoute<bool>(builder: (_) => const LoginPage()),
+      );
+      if (!mounted || !await AuthService.isLoggedIn()) return;
+    }
+
     final poolId = promo['pool_id']?.toString() ?? widget.poolId ?? '';
     if (poolId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
