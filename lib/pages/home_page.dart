@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/api_service.dart';
+import '../services/fasilitas_image_cache.dart';
 import '../services/fasilitas_local_cache.dart';
 import '../services/notifikasi_service.dart';
 import '../services/operating_hours.dart';
@@ -20,6 +21,7 @@ import 'review_page.dart';
 import 'notifikasi_page.dart';
 import '../theme/app_theme.dart';
 import '../widgets/pool_map_preview.dart';
+import '../widgets/fasilitas_cached_image.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({
@@ -930,11 +932,21 @@ class _HomePageState extends State<HomePage>
     final list = <Map<String, dynamic>>[];
     for (final item in facilities) {
       if (item['status'] == false || item['status'] == 0) continue;
-      final String gambar = item['gambar']?.toString() ?? '';
+      final String image = _facilityImageUrl(item, origin);
       list.add({
+        'id': item['id']?.toString() ?? '',
+        'poolId': item['pool_id']?.toString() ?? '',
         'name': item['nama_fasilitas']?.toString() ?? 'Fasilitas',
         'desc': item['deskripsi']?.toString() ?? '',
-        'image': gambar.isEmpty ? '' : '$origin/storage/$gambar',
+        'image': image,
+        'imageCacheKey': image.isEmpty
+            ? null
+            : FasilitasImageCacheManager.cacheKeyFor(
+                imageUrl: image,
+                facilityId: item['id']?.toString(),
+                updatedAt: item['updated_at']?.toString(),
+              ),
+        'updatedAt': item['updated_at']?.toString() ?? '',
         'jenis': (item['jenis'] ?? item['tipe'] ?? item['kategori'] ?? '')
             .toString(),
         'kedalaman': (item['kedalaman'] ?? '').toString(),
@@ -942,6 +954,29 @@ class _HomePageState extends State<HomePage>
       });
     }
     return list;
+  }
+
+  String _facilityImageUrl(Map<String, dynamic> item, String origin) {
+    final apiImageUrl = item['gambar_url']?.toString().trim() ?? '';
+    final path = item['gambar']?.toString().trim() ?? '';
+    final candidates = <String>[
+      apiImageUrl,
+      if (path.isNotEmpty)
+        path.startsWith('http://') || path.startsWith('https://')
+            ? path
+            : '$origin/storage/$path',
+    ];
+
+    for (final candidate in candidates) {
+      final uri = Uri.tryParse(candidate);
+      if (uri != null &&
+          (uri.scheme == 'http' || uri.scheme == 'https') &&
+          uri.hasAuthority &&
+          uri.host.isNotEmpty) {
+        return uri.toString();
+      }
+    }
+    return '';
   }
 
   String _cachedFasilitasMessage({
@@ -1254,12 +1289,13 @@ class _HomePageState extends State<HomePage>
                             child: image.isEmpty
                                 ? _wahanaSheetPlaceholder(emoji)
                                 : image.startsWith('http')
-                                ? Image.network(
-                                    image,
+                                ? FasilitasCachedImage(
+                                    imageUrl: image,
+                                    cacheKey: item['imageCacheKey'],
                                     width: double.infinity,
                                     height: 180,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) =>
+                                    placeholderBuilder: (_) =>
                                         _wahanaSheetPlaceholder(emoji),
                                   )
                                 : Image.asset(
@@ -3038,12 +3074,13 @@ class _HomePageState extends State<HomePage>
           Stack(
             children: [
               if (image.isNotEmpty)
-                Image.network(
-                  image,
+                FasilitasCachedImage(
+                  imageUrl: image,
+                  cacheKey: item['imageCacheKey']?.toString(),
                   width: double.infinity,
                   height: 96,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => placeholder(),
+                  placeholderBuilder: (_) => placeholder(),
                 )
               else
                 placeholder(),
@@ -3105,6 +3142,7 @@ class _HomePageState extends State<HomePage>
         'name': name,
         'desc': desc,
         'image': image,
+        'imageCacheKey': item['imageCacheKey']?.toString() ?? '',
         'emoji': '🏊',
         'detail1': detail1,
         'detail2': detail2,
