@@ -1,11 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
+import '../services/notifikasi_service.dart';
 import '../theme/app_theme.dart';
 import 'login_page.dart';
-import 'tiket_page.dart';
-import 'review_page.dart';
 import 'promo_page.dart';
+import 'review_page.dart';
+import 'tiket_page.dart';
 
 class NotifikasiPage extends StatefulWidget {
   const NotifikasiPage({super.key});
@@ -15,153 +18,358 @@ class NotifikasiPage extends StatefulWidget {
 }
 
 class _NotifikasiPageState extends State<NotifikasiPage> {
-  final List<Map<String, dynamic>> notifikasi = [
-    {
-      'group': 'Hari Ini',
-      'title': 'Reservasi Berhasil!',
-      'text': 'Tiket masuk untuk 2 orang pada Rabu, 27 Agustus 2025 telah terkonfirmasi. Simpan e-ticket Anda.',
-      'time': '14 menit lalu',
-      'icon': Icons.check_circle,
-      'iconColor': const Color(0xff06D6A0),
-      'iconBg': const Color(0xffE8FFF8),
-      'action': 'Lihat E-Ticket',
-      'actionType': 'tiket',
-      'unread': true,
-    },
-    {
-      'group': 'Hari Ini',
-      'title': 'Pembayaran Berhasil',
-      'text': 'Pembayaran sebesar Rp32.000 via QRIS berhasil diproses. No. transaksi: #TWS-20250827-001',
-      'time': '15 menit lalu',
-      'icon': Icons.payments,
-      'iconColor': const Color(0xff00B4D8),
-      'iconBg': const Color(0xffE5FAFE),
-      'action': 'Lihat Tiket',
-      'actionType': 'tiket',
-      'unread': true,
-    },
-    {
-      'group': 'Hari Ini',
-      'title': 'Promo Baru! Paket Keluarga',
-      'text': 'Dapatkan diskon 30% untuk Paket Keluarga selama September 2025. Jangan sampai terlewat!',
-      'time': '2 jam lalu',
-      'icon': Icons.redeem,
-      'iconColor': const Color(0xffE65100),
-      'iconBg': const Color(0xfffff1e8),
-      'action': 'Lihat Promo',
-      'actionType': 'promo',
-      'unread': true,
-    },
-    {
-      'group': 'Kemarin',
-      'title': 'Pengingat Kunjungan Besok',
-      'text': 'Jangan lupa! Kunjungan Anda ke Tiaraswim dijadwalkan besok, Rabu 27 Agustus 2025. Siapkan e-ticket Anda!',
-      'time': 'Kemarin 18.00',
-      'icon': Icons.calendar_today,
-      'iconColor': const Color(0xff7B61FF),
-      'iconBg': const Color(0xffF0EDFF),
-      'action': null,
-      'actionType': null,
-      'unread': false,
-      'alarm': true,
-    },
-    {
-      'group': 'Kemarin',
-      'title': 'Event Baru: Fun Swimming',
-      'text': 'Event Fun Swimming Bersama akan diadakan 6 September 2025. Daftar sekarang sebelum kuota habis!',
-      'time': 'Kemarin 10.30',
-      'icon': Icons.celebration,
-      'iconColor': const Color(0xffEF476F),
-      'iconBg': const Color(0xffffedf2),
-      'action': 'Lihat Tiket',
-      'actionType': 'tiket',
-      'unread': false,
-    },
-    {
-      'group': 'Minggu Lalu',
-      'title': 'Bagikan Ulasan Anda',
-      'text': 'Bagaimana kunjungan Anda 20 Agustus lalu? Bantu pengunjung lain dengan memberikan ulasan Anda.',
-      'time': '22 Agu 2025',
-      'icon': Icons.star,
-      'iconColor': const Color(0xffD4960A),
-      'iconBg': const Color(0xfffff8df),
-      'action': 'Tulis Ulasan',
-      'actionType': 'review',
-      'unread': false,
-    },
-    {
-      'group': 'Minggu Lalu',
-      'title': 'Voucher Spesial Untuk Anda!',
-      'text': 'Anda mendapatkan voucher diskon 10% untuk kunjungan berikutnya. Berlaku hingga 31 Oktober 2025.',
-      'time': '20 Agu 2025',
-      'icon': Icons.confirmation_number,
-      'iconColor': const Color(0xff06D6A0),
-      'iconBg': const Color(0xffE8FFF8),
-      'action': 'Lihat Promo',
-      'actionType': 'promo',
-      'unread': false,
-    },
+  static const List<String> _groupOrder = [
+    'Hari Ini',
+    'Kemarin',
+    'Minggu Ini',
+    'Lebih Lama',
+  ];
+  static const List<String> _months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+  ];
+  static const List<String> _weekdays = [
+    'Senin',
+    'Selasa',
+    'Rabu',
+    'Kamis',
+    'Jumat',
+    'Sabtu',
+    'Minggu',
   ];
 
-  int get unreadCount {
-    return notifikasi.where((item) => item['unread'] == true).length;
-  }
+  final NotifikasiService _notifikasiService = NotifikasiService();
+  final List<Map<String, dynamic>> _notifikasi = [];
+  final Set<String> _readIds = {};
 
-  void readNotification(int index) {
-    setState(() {
-      notifikasi[index]['unread'] = false;
-    });
-  }
+  Timer? _refreshTimer;
+  bool _isLoading = true;
+  bool _requestInProgress = false;
+  bool _isLoggedIn = false;
+  bool _needsLoginAgain = false;
+  int _unreadCount = 0;
+  String? _errorMessage;
 
-  void markAllRead() {
-    setState(() {
-      for (final item in notifikasi) {
-        item['unread'] = false;
-      }
-    });
-  }
-
-  Future<bool> _ensureLoggedIn() async {
-    if (await AuthService.isLoggedIn()) return true;
-    if (!mounted) return false;
-
-    await Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (_) => const LoginPage()),
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadNotifikasi());
+    _refreshTimer = Timer.periodic(
+      const Duration(seconds: 20),
+      (_) => unawaited(_loadNotifikasi(silent: true)),
     );
-    return false;
   }
 
-  Future<void> handleAction(String? type) async {
-    if (!await _ensureLoggedIn()) return;
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    super.dispose();
+  }
 
-    if (type == 'tiket') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const TiketPage()),
+  Future<void> _loadNotifikasi({bool silent = false}) async {
+    if (_requestInProgress) {
+      return;
+    }
+
+    _requestInProgress = true;
+    if (mounted && !silent && _notifikasi.isEmpty) {
+      setState(() {
+        _isLoading = true;
+      });
+    }
+
+    try {
+      final notifications = await _notifikasiService.getNotifikasi();
+      final readIds = await _notifikasiService.getIdDibaca();
+      final unreadCount = await _notifikasiService.hitungJumlahBelumDibaca(
+        notifications,
       );
-    } else if (type == 'promo') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const PromoPage()),
+      final isLoggedIn = await AuthService.isLoggedIn();
+      final needsLoginAgain = await _notifikasiService.perluLoginUlang();
+
+      notifications.sort(
+        (first, second) => _createdAt(second).compareTo(_createdAt(first)),
       );
-    } else if (type == 'review') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const ReviewPage()),
-      );
+
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _notifikasi
+          ..clear()
+          ..addAll(notifications);
+        _readIds
+          ..clear()
+          ..addAll(readIds);
+        _unreadCount = unreadCount;
+        _isLoggedIn = isLoggedIn;
+        _needsLoginAgain = needsLoginAgain;
+        _errorMessage = null;
+        _isLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _errorMessage = _pesanError(error);
+        _isLoading = false;
+      });
+    } finally {
+      _requestInProgress = false;
     }
   }
 
-  Future<void> showNotificationDetail(
-    Map<String, dynamic> data,
-    int index,
-  ) async {
-    if (!await _ensureLoggedIn()) return;
+  String _pesanError(Object error) {
+    final message = error.toString().replaceFirst('Exception: ', '').trim();
+    return message.isEmpty
+        ? 'Notifikasi belum dapat dimuat. Silakan coba lagi.'
+        : message;
+  }
 
-    readNotification(index);
+  DateTime _createdAt(Map<String, dynamic> notification) {
+    return DateTime.tryParse(notification['created_at']?.toString() ?? '')
+            ?.toLocal() ??
+        DateTime.fromMillisecondsSinceEpoch(0);
+  }
 
-    showModalBottomSheet(
+  String _dateGroup(DateTime date) {
+    final now = DateTime.now();
+    final localDate = DateTime(date.year, date.month, date.day);
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
+    final weekStart = today.subtract(Duration(days: today.weekday - 1));
+    final nextWeekStart = weekStart.add(const Duration(days: 7));
+
+    if (localDate == today) {
+      return 'Hari Ini';
+    }
+    if (localDate == yesterday) {
+      return 'Kemarin';
+    }
+    if (!localDate.isBefore(weekStart) && localDate.isBefore(nextWeekStart)) {
+      return 'Minggu Ini';
+    }
+    return 'Lebih Lama';
+  }
+
+  String _relativeTime(DateTime date) {
+    final now = DateTime.now();
+    final difference = now.difference(date);
+    final group = _dateGroup(date);
+    final time =
+        '${date.hour.toString().padLeft(2, '0')}.'
+        '${date.minute.toString().padLeft(2, '0')}';
+
+    if (difference.isNegative || difference.inMinutes == 0) {
+      return 'Baru saja';
+    }
+    if (difference.inMinutes < 60) {
+      return '${difference.inMinutes} menit lalu';
+    }
+    if (group == 'Hari Ini' && difference.inHours < 24) {
+      return '${difference.inHours} jam lalu';
+    }
+    if (group == 'Kemarin') {
+      return 'Kemarin $time';
+    }
+    if (group == 'Minggu Ini') {
+      return '${_weekdays[date.weekday - 1]} $time';
+    }
+    return '${date.day} ${_months[date.month - 1]} ${date.year} $time';
+  }
+
+  _NotificationStyle _styleFor(String kind) {
+    return switch (kind) {
+      'reservasi_dibuat' => const _NotificationStyle(
+        Icons.check_circle_rounded,
+        Color(0xff06D6A0),
+        Color(0xffE8FFF8),
+      ),
+      'pembayaran_berhasil' => const _NotificationStyle(
+        Icons.payments_rounded,
+        Color(0xff00B4D8),
+        Color(0xffE5FAFE),
+      ),
+      'pembayaran_gagal' => const _NotificationStyle(
+        Icons.error_outline_rounded,
+        Color(0xffEF476F),
+        Color(0xffffedf2),
+      ),
+      'promo_baru' => const _NotificationStyle(
+        Icons.redeem_rounded,
+        Color(0xffE65100),
+        Color(0xfffff1e8),
+      ),
+      'ulasan_dibalas' => const _NotificationStyle(
+        Icons.star_rounded,
+        Color(0xffD4960A),
+        Color(0xfffff8df),
+      ),
+      'reschedule_disetujui' => const _NotificationStyle(
+        Icons.event_available_rounded,
+        Color(0xff7B61FF),
+        Color(0xffF0EDFF),
+      ),
+      'reschedule_ditolak' => const _NotificationStyle(
+        Icons.event_busy_rounded,
+        Color(0xffEF476F),
+        Color(0xffffedf2),
+      ),
+      _ => const _NotificationStyle(
+        Icons.notifications_rounded,
+        Color(0xff00B4D8),
+        Color(0xffE5FAFE),
+      ),
+    };
+  }
+
+  String? _actionLabel(String kind) {
+    if (kind == 'promo_baru') {
+      return 'Lihat Promo';
+    }
+    if (kind == 'ulasan_dibalas') {
+      return 'Lihat Ulasan';
+    }
+    if (kind == 'reservasi_dibuat' ||
+        kind.startsWith('pembayaran_') ||
+        kind.startsWith('reschedule_')) {
+      return 'Lihat Tiket';
+    }
+    return null;
+  }
+
+  String _notificationId(Map<String, dynamic> notification) {
+    return notification['id']?.toString() ?? '';
+  }
+
+  bool _isUnread(Map<String, dynamic> notification) {
+    final id = _notificationId(notification);
+    return id.isNotEmpty && !_readIds.contains(id);
+  }
+
+  Future<void> _markRead(Map<String, dynamic> notification) async {
+    final id = _notificationId(notification);
+    if (id.isEmpty || !_isUnread(notification)) {
+      return;
+    }
+
+    try {
+      await _notifikasiService.tandaiDibaca(notification);
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _readIds.add(id);
+        if (_unreadCount > 0) {
+          _unreadCount--;
+        }
+      });
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Status baca gagal disimpan: $error')),
+        );
+      }
+    }
+  }
+
+  Future<void> _markAllRead() async {
+    try {
+      await _notifikasiService.tandaiSemuaDibaca(_notifikasi);
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _readIds.addAll(_notifikasi.map(_notificationId));
+        _unreadCount = 0;
+      });
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Status baca gagal disimpan: $error')),
+        );
+      }
+    }
+  }
+
+  Future<void> _openLogin() async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute<void>(builder: (_) => const LoginPage()),
+    );
+    if (mounted) {
+      await _loadNotifikasi();
+    }
+  }
+
+  Future<void> _handleAction(Map<String, dynamic> notification) async {
+    final kind = notification['jenis']?.toString() ?? '';
+    final rawPoolId = notification['pool_id']?.toString() ?? '';
+    final poolId = rawPoolId.isEmpty ? null : rawPoolId;
+
+    if (kind == 'promo_baru') {
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute<void>(builder: (_) => PromoPage(poolId: poolId)),
+      );
+      return;
+    }
+
+    if (!_isLoggedIn || _needsLoginAgain) {
+      await _openLogin();
+      if (!mounted || !_isLoggedIn || _needsLoginAgain) {
+        return;
+      }
+    }
+
+    if (kind == 'ulasan_dibalas') {
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => ReviewPage(
+            poolId: poolId,
+            namaKolam: poolDisplayName(poolId ?? '', 'Kolam Renang'),
+          ),
+        ),
+      );
+      return;
+    }
+
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => TiketPage(poolId: poolId, initialTab: 1),
+      ),
+    );
+  }
+
+  Future<void> _showDetail(Map<String, dynamic> notification) async {
+    await _markRead(notification);
+    if (!mounted) {
+      return;
+    }
+
+    final kind = notification['jenis']?.toString() ?? '';
+    final style = _styleFor(kind);
+    final action = _actionLabel(kind);
+    final date = _createdAt(notification);
+
+    await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
@@ -191,25 +399,11 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
                 const SizedBox(height: 22),
                 Row(
                   children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: bottomSheetContext.isDark
-                            ? bottomSheetContext.softBg
-                            : data['iconBg'],
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Icon(
-                        data['icon'],
-                        color: data['iconColor'],
-                        size: 24,
-                      ),
-                    ),
+                    _buildIcon(style, bottomSheetContext.isDark),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        data['title'],
+                        notification['judul']?.toString() ?? 'Notifikasi',
                         style: TextStyle(
                           color: bottomSheetContext.textMain,
                           fontSize: 17,
@@ -221,7 +415,7 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  data['text'],
+                  notification['isi']?.toString() ?? '',
                   style: TextStyle(
                     color: bottomSheetContext.mutedText,
                     fontSize: 14,
@@ -238,7 +432,7 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
                     ),
                     const SizedBox(width: 7),
                     Text(
-                      data['time'],
+                      _relativeTime(date),
                       style: TextStyle(
                         color: bottomSheetContext.mutedText,
                         fontSize: 12,
@@ -246,14 +440,14 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
                     ),
                   ],
                 ),
-                if (data['action'] != null) ...[
+                if (action != null) ...[
                   const SizedBox(height: 20),
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
                       onPressed: () {
                         Navigator.pop(bottomSheetContext);
-                        handleAction(data['actionType']);
+                        unawaited(_handleAction(notification));
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Theme.of(bottomSheetContext)
@@ -266,7 +460,7 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
                         ),
                       ),
                       child: Text(
-                        data['action'],
+                        action,
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ),
@@ -292,7 +486,19 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
     );
   }
 
-  Widget buildDateGroup(String title) {
+  Widget _buildIcon(_NotificationStyle style, bool isDark) {
+    return Container(
+      width: 48,
+      height: 48,
+      decoration: BoxDecoration(
+        color: isDark ? context.softBg : style.background,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Icon(style.icon, color: style.color, size: 24),
+    );
+  }
+
+  Widget _buildDateGroup(String title) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
       child: Row(
@@ -318,8 +524,11 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
     );
   }
 
-  Widget buildNotificationItem(Map<String, dynamic> data, int index) {
-    final bool unread = data['unread'] == true;
+  Widget _buildNotificationItem(Map<String, dynamic> notification) {
+    final kind = notification['jenis']?.toString() ?? '';
+    final style = _styleFor(kind);
+    final action = _actionLabel(kind);
+    final unread = _isUnread(notification);
     final primary = Theme.of(context).colorScheme.primary;
 
     return Container(
@@ -346,21 +555,13 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: () => showNotificationDetail(data, index),
+          onTap: () => unawaited(_showDetail(notification)),
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: context.isDark ? context.softBg : data['iconBg'],
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                  child: Icon(data['icon'], color: data['iconColor'], size: 21),
-                ),
+                _buildIcon(style, context.isDark),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -368,17 +569,9 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
                     children: [
                       Row(
                         children: [
-                          if (data['alarm'] == true) ...[
-                            const Icon(
-                              Icons.alarm_rounded,
-                              color: Color(0xffD97706),
-                              size: 15,
-                            ),
-                            const SizedBox(width: 5),
-                          ],
                           Expanded(
                             child: Text(
-                              data['title'],
+                              notification['judul']?.toString() ?? 'Notifikasi',
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
@@ -401,7 +594,7 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
                       ),
                       const SizedBox(height: 5),
                       Text(
-                        data['text'],
+                        notification['isi']?.toString() ?? '',
                         style: TextStyle(
                           fontSize: 12.5,
                           color: context.mutedText,
@@ -424,7 +617,7 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
                               ),
                               const SizedBox(width: 5),
                               Text(
-                                data['time'],
+                                _relativeTime(_createdAt(notification)),
                                 style: TextStyle(
                                   fontSize: 11,
                                   color: context.mutedText,
@@ -432,11 +625,11 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
                               ),
                             ],
                           ),
-                          if (data['action'] != null)
+                          if (action != null)
                             InkWell(
                               onTap: () {
-                                readNotification(index);
-                                handleAction(data['actionType']);
+                                unawaited(_markRead(notification));
+                                unawaited(_handleAction(notification));
                               },
                               borderRadius: BorderRadius.circular(6),
                               child: Padding(
@@ -447,7 +640,7 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(
-                                      data['action'],
+                                      action,
                                       style: TextStyle(
                                         fontSize: 11,
                                         color: primary,
@@ -477,27 +670,177 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final List<Widget> notificationWidgets = [];
+  Widget _buildLoginPrompt() {
+    final message = _needsLoginAgain
+        ? 'Sesi login lama perlu diperbarui untuk melihat notifikasi pribadi.'
+        : 'Masuk untuk melihat notifikasi reservasi dan pembayaran.';
 
-    String? lastGroup;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: context.cardBg,
+        border: Border.all(color: context.softBg),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.lock_outline_rounded, color: context.mutedText, size: 19),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(color: context.textMain, fontSize: 12),
+            ),
+          ),
+          TextButton(
+            onPressed: () => unawaited(_openLogin()),
+            child: Text(_needsLoginAgain ? 'Masuk Ulang' : 'Masuk'),
+          ),
+        ],
+      ),
+    );
+  }
 
-    for (int i = 0; i < notifikasi.length; i++) {
-      final data = notifikasi[i];
+  Widget _buildError() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.cloud_off_rounded, size: 42, color: context.mutedText),
+          const SizedBox(height: 12),
+          Text(
+            _errorMessage ?? 'Notifikasi belum dapat dimuat.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: context.textMain),
+          ),
+          const SizedBox(height: 12),
+          ElevatedButton.icon(
+            onPressed: () => unawaited(_loadNotifikasi()),
+            icon: const Icon(Icons.refresh_rounded),
+            label: const Text('Coba Lagi'),
+          ),
+        ],
+      ),
+    );
+  }
 
-      if (lastGroup != data['group']) {
-        notificationWidgets.add(buildDateGroup(data['group']));
+  Widget _buildEmpty() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 54, 24, 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.notifications_none_rounded,
+            size: 44,
+            color: context.mutedText,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Belum ada notifikasi',
+            style: TextStyle(
+              color: context.textMain,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
-        lastGroup = data['group'];
+  List<Widget> _buildNotificationList() {
+    final grouped = <String, List<Map<String, dynamic>>>{
+      for (final group in _groupOrder) group: <Map<String, dynamic>>[],
+    };
+
+    for (final notification in _notifikasi) {
+      grouped[_dateGroup(_createdAt(notification))]!.add(notification);
+    }
+
+    final widgets = <Widget>[];
+    for (final group in _groupOrder) {
+      final notifications = grouped[group]!;
+      if (notifications.isEmpty) {
+        continue;
       }
 
-      notificationWidgets.add(buildNotificationItem(data, i));
+      widgets.add(_buildDateGroup(group));
+      widgets.addAll(notifications.map(_buildNotificationItem));
+    }
+    return widgets;
+  }
+
+  void _goBack() {
+    Navigator.of(context).maybePop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final showLoginPrompt = !_isLoggedIn || _needsLoginAgain;
+    final listChildren = <Widget>[];
+
+    if (_errorMessage != null && _notifikasi.isEmpty) {
+      listChildren.add(_buildError());
+    } else if (_isLoading && _notifikasi.isEmpty) {
+      listChildren.add(
+        const Padding(
+          padding: EdgeInsets.only(top: 72),
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      );
+    } else if (_notifikasi.isEmpty) {
+      listChildren.add(_buildEmpty());
+    } else {
+      if (_errorMessage != null) {
+        listChildren.add(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: TextButton.icon(
+              onPressed: () => unawaited(_loadNotifikasi()),
+              icon: const Icon(Icons.refresh_rounded),
+              label: Text('Pembaruan gagal: $_errorMessage. Coba lagi'),
+            ),
+          ),
+        );
+      }
+      if (_unreadCount == 0) {
+        listChildren.add(
+          Container(
+            margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+            decoration: BoxDecoration(
+              color: context.cardBg,
+              border: Border.all(color: context.softBg),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.check_circle_rounded,
+                  size: 18,
+                  color: Color(0xff16865B),
+                ),
+                const SizedBox(width: 9),
+                Text(
+                  'Semua notifikasi sudah dibaca',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: context.textMain,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      }
+      listChildren.addAll(_buildNotificationList());
     }
 
     return Scaffold(
       backgroundColor: context.pageBg,
-
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -510,7 +853,6 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
                 border: Border(bottom: BorderSide(color: context.softBg)),
               ),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Container(
                     width: 40,
@@ -527,7 +869,7 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
                         color: context.textMain,
                         size: 20,
                       ),
-                      onPressed: () => Navigator.pop(context),
+                      onPressed: _goBack,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -545,9 +887,9 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          unreadCount == 0
+                          _unreadCount == 0
                               ? 'Semua sudah dibaca'
-                              : '$unreadCount notifikasi belum dibaca',
+                              : '$_unreadCount notifikasi belum dibaca',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -558,56 +900,29 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
                       ],
                     ),
                   ),
-                  if (unreadCount > 0) ...[
-                    const SizedBox(width: 4),
+                  if (_unreadCount > 0)
                     IconButton(
                       tooltip: 'Tandai semua dibaca',
-                      onPressed: markAllRead,
+                      onPressed: () => unawaited(_markAllRead()),
                       icon: Icon(
                         Icons.done_all_rounded,
                         color: Theme.of(context).colorScheme.primary,
                         size: 21,
                       ),
                     ),
-                  ],
                 ],
               ),
             ),
-            if (unreadCount == 0)
-              Container(
-                margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 15,
-                  vertical: 13,
-                ),
-                decoration: BoxDecoration(
-                  color: context.cardBg,
-                  border: Border.all(color: context.softBg),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.check_circle_rounded,
-                      size: 18,
-                      color: Color(0xff16865B),
-                    ),
-                    const SizedBox(width: 9),
-                    Text(
-                      'Semua notifikasi sudah dibaca',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: context.textMain,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            if (showLoginPrompt) _buildLoginPrompt(),
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.only(top: 6, bottom: 20),
-                children: notificationWidgets,
+              child: RefreshIndicator(
+                onRefresh: _loadNotifikasi,
+                color: Theme.of(context).colorScheme.primary,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.only(top: 6, bottom: 20),
+                  children: listChildren,
+                ),
               ),
             ),
           ],
@@ -615,4 +930,12 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
       ),
     );
   }
+}
+
+class _NotificationStyle {
+  const _NotificationStyle(this.icon, this.color, this.background);
+
+  final IconData icon;
+  final Color color;
+  final Color background;
 }

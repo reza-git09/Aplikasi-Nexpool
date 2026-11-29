@@ -7,6 +7,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiService {
+  static const String authTokenPreferenceKey = 'auth_token';
+
   // =========================================================
   // ALAMAT API LARAVEL
 
@@ -181,6 +183,46 @@ class ApiService {
           .toList();
     } catch (e) {
       debugPrint('ERROR GET PROMO: $e');
+      rethrow;
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> getNotifikasi({
+    String? noHp,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString(authTokenPreferenceKey);
+      final headers = <String, String>{'Accept': 'application/json'};
+
+      if (token != null && token.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $token';
+      }
+
+      final phone = noHp?.trim();
+      final uri = Uri.parse('$baseUrl/notifikasi').replace(
+        queryParameters: phone != null && phone.isNotEmpty
+            ? {'no_hp': phone}
+            : null,
+      );
+      final response = await http.get(uri, headers: headers).timeout(_timeout);
+      final data = _decodeResponse(response);
+
+      if (response.statusCode != 200 || data['success'] != true) {
+        throw Exception(data['message'] ?? 'Gagal mengambil notifikasi.');
+      }
+
+      final rawNotifications = data['data'];
+      if (rawNotifications is! List) {
+        throw Exception('Format notifikasi dari server tidak valid.');
+      }
+
+      return rawNotifications
+          .whereType<Map>()
+          .map((notification) => Map<String, dynamic>.from(notification))
+          .toList();
+    } catch (e) {
+      debugPrint('ERROR GET NOTIFIKASI: $e');
       rethrow;
     }
   }

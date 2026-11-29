@@ -25,6 +25,7 @@ class ReviewPage extends StatefulWidget {
   final int purchaseRefreshTick;
   final Future<void> Function()? onSessionChanged;
   final VoidCallback? onOpenTicketBooking;
+  final VoidCallback? onReturnHome;
 
   const ReviewPage({
     super.key,
@@ -35,6 +36,7 @@ class ReviewPage extends StatefulWidget {
     this.purchaseRefreshTick = 0,
     this.onSessionChanged,
     this.onOpenTicketBooking,
+    this.onReturnHome,
   });
 
   @override
@@ -267,6 +269,19 @@ class _ReviewPageState extends State<ReviewPage> {
     );
     if (mounted) {
       await _loadReviewAccount();
+    }
+  }
+
+  // Tombol kembali: kalau halaman ini dibuka lewat Navigator.push, tutup
+  // seperti biasa. Kalau halaman ini adalah tab di MainShell (tidak ada
+  // halaman di bawahnya), pindah ke tab Home. Tanpa pengecekan ini,
+  // Navigator.pop membuang halaman terakhir dan layar menjadi hitam.
+  void _goBack() {
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+    } else {
+      widget.onReturnHome?.call();
     }
   }
 
@@ -858,6 +873,11 @@ class _ReviewPageState extends State<ReviewPage> {
                     height: 48,
                     child: ElevatedButton(
                       onPressed: () {
+                        final goHome = widget.onReturnHome;
+                        if (goHome != null) {
+                          goHome();
+                          return;
+                        }
                         Navigator.pushReplacement(
                           context,
                           MaterialPageRoute(
@@ -913,9 +933,7 @@ class _ReviewPageState extends State<ReviewPage> {
               child: Row(
                 children: [
                   GestureDetector(
-                    onTap: () {
-                      Navigator.pop(context);
-                    },
+                    onTap: _goBack,
                     child: Container(
                       width: 40,
                       height: 40,

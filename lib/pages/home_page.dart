@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/api_service.dart';
-import '../services/auth_service.dart';
+import '../services/notifikasi_service.dart';
 import '../services/operating_hours.dart';
 import '../services/profile_photo_service.dart';
 import '../theme/theme_service.dart';
@@ -291,6 +291,7 @@ class _HomePageState extends State<HomePage>
   // SESI LOGIN (dibaca dari SharedPreferences)
   // ============================================================
   bool _isLoggedIn = false;
+  int _unreadNotificationCount = 0;
   Map<String, dynamic>? _user;
   static const OperatingHours _operatingHours = OperatingHours();
   late DateTime _operationalNowUtc;
@@ -329,6 +330,7 @@ class _HomePageState extends State<HomePage>
     // Status login berubah di tempat lain (tab Profil / guard Tiket)
     if (oldWidget.sessionTick != widget.sessionTick) {
       _loadSession();
+      _loadUnreadNotificationCount();
     }
   }
 
@@ -338,23 +340,33 @@ class _HomePageState extends State<HomePage>
       MaterialPageRoute(builder: (_) => const LoginPage()),
     );
     await _loadSession(); // baca ulang setelah balik dari login
+    await _loadUnreadNotificationCount();
     widget.onSessionChanged?.call();
   }
 
   Future<void> _openNotifications() async {
-    var isLoggedIn = await AuthService.isLoggedIn();
-    if (!isLoggedIn) {
-      await _openLogin();
-      if (!mounted) return;
-      isLoggedIn = await AuthService.isLoggedIn();
-    }
-
-    if (!mounted || !isLoggedIn) return;
-
     await Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const NotifikasiPage()),
     );
+    if (mounted) {
+      await _loadUnreadNotificationCount();
+    }
+  }
+
+  Future<void> _loadUnreadNotificationCount() async {
+    try {
+      final count = await NotifikasiService().hitungJumlahBelumDibaca();
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _unreadNotificationCount = count;
+      });
+    } catch (error) {
+      debugPrint('Gagal memuat jumlah notifikasi belum dibaca: $error');
+    }
   }
 
   Future<void> _openProfile() async {
@@ -479,6 +491,7 @@ class _HomePageState extends State<HomePage>
     _operationalNowUtc = DateTime.now().toUtc();
     debugPrint('🔥 HOME PAGE INIT JALAN');
     _loadSession();
+    _loadUnreadNotificationCount();
     _loadPromos();
     _loadPools();
     _loadFasilitas();
@@ -501,6 +514,7 @@ class _HomePageState extends State<HomePage>
     // Aplikasi dibuka lagi dari background -> ambil harga terbaru.
     if (state == AppLifecycleState.resumed) {
       _loadHargaTiket();
+      _loadUnreadNotificationCount();
       setState(() => _operationalNowUtc = DateTime.now().toUtc());
     }
   }
@@ -1456,12 +1470,12 @@ class _HomePageState extends State<HomePage>
                     color: Colors.white,
                     size: 21,
                   ),
-                  badge: _isLoggedIn
+                  badge: _unreadNotificationCount > 0
                       ? Container(
-                          width: 18,
+                          width: _unreadNotificationCount > 99 ? 25 : 18,
                           height: 18,
                           decoration: BoxDecoration(
-                            shape: BoxShape.circle,
+                            borderRadius: BorderRadius.circular(10),
                             gradient: const LinearGradient(
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
@@ -1479,12 +1493,14 @@ class _HomePageState extends State<HomePage>
                               ),
                             ],
                           ),
-                          child: const Center(
+                          child: Center(
                             child: Text(
-                              '3',
-                              style: TextStyle(
+                              _unreadNotificationCount > 99
+                                  ? '99+'
+                                  : '$_unreadNotificationCount',
+                              style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 9,
+                                fontSize: 8,
                                 height: 1,
                                 fontWeight: FontWeight.w800,
                               ),

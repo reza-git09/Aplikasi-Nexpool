@@ -7,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'api_service.dart';
 
 class AuthService {
-  static const String _kToken = 'auth_token';
+  static const String _kToken = ApiService.authTokenPreferenceKey;
 
   static String lastError = '';
 
@@ -175,7 +175,6 @@ class AuthService {
           .timeout(const Duration(seconds: 15));
 
       debugPrint('LOGIN STATUS: ${response.statusCode}');
-      debugPrint('LOGIN BODY: ${response.body}');
 
       final body = _decodeResponse(response);
 
