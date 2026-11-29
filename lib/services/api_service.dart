@@ -249,7 +249,11 @@ class ApiService {
       final data = _decodeResponse(response);
 
       if (response.statusCode == 200 && data['success'] == true) {
-        return List<dynamic>.from(data['data'] ?? []);
+        final facilities = data['data'];
+        if (facilities is! List) {
+          throw Exception('Format data fasilitas dari server tidak valid.');
+        }
+        return List<dynamic>.from(facilities);
       }
 
       throw Exception(data['message'] ?? 'Gagal mengambil data fasilitas.');

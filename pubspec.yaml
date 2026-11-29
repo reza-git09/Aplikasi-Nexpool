@@ -28,6 +28,8 @@ dependencies:
   flutter_map: ^8.2.2
   latlong2: ^0.9.1
   file_saver: ^0.7.0
+  sqflite: 2.4.6
+  path: 1.9.1
 
 dev_dependencies:
   flutter_test:
@@ -37,6 +39,7 @@ dev_dependencies:
 
   # Untuk mengganti ikon aplikasi (logo tim)
   flutter_launcher_icons: ^0.14.4
+  sqflite_common_ffi: 2.4.7
 
 flutter:
   uses-material-design: true

@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/api_service.dart';
+import '../services/fasilitas_local_cache.dart';
 import '../services/notifikasi_service.dart';
 import '../services/operating_hours.dart';
 import '../services/profile_photo_service.dart';
@@ -652,6 +654,11 @@ class _HomePageState extends State<HomePage>
   List<Map<String, dynamic>> _fasilitas = [];
   bool _isLoadingFasilitas = false;
   String? _fasilitasError;
+  String? _fasilitasStatusMessage;
+  bool _fasilitasFromCache = false;
+  bool _fasilitasCacheComplete = false;
+  DateTime? _fasilitasLastSync;
+  String? _fasilitasDisplayedPoolId;
   int _fasilitasRequestVersion = 0;
 
   // ============================================================
@@ -774,49 +781,194 @@ class _HomePageState extends State<HomePage>
 
   Future<void> _loadFasilitas([String poolId = '']) async {
     final requestVersion = ++_fasilitasRequestVersion;
+    final requestedPoolId = poolId.trim().isEmpty ? null : poolId.trim();
+    final cache = FasilitasLocalCache.instance;
+    final hadDisplayedDataForScope =
+        _fasilitasDisplayedPoolId == requestedPoolId && _fasilitas.isNotEmpty;
+    var hasCacheSnapshot = false;
+    var cacheDatabaseFailed = false;
+    int? cacheRequestVersion;
+
     if (mounted) {
       setState(() {
         _isLoadingFasilitas = true;
         _fasilitasError = null;
-        _fasilitas = [];
+        _fasilitasStatusMessage = null;
+        _fasilitasFromCache = false;
       });
     }
 
     try {
-      final raw = await ApiService.getFasilitas(
-        poolId: poolId.isEmpty ? null : poolId,
-      );
-
-      final String origin = ApiService.baseUrl.replaceFirst(
-        RegExp(r'/api/?$'),
-        '',
-      );
-      final list = <Map<String, dynamic>>[];
-      for (final item in raw) {
-        if (item is! Map) continue;
-        if (item['status'] == false || item['status'] == 0) continue;
-        final String gambar = item['gambar']?.toString() ?? '';
-        list.add({
-          'name': item['nama_fasilitas']?.toString() ?? 'Fasilitas',
-          'desc': item['deskripsi']?.toString() ?? '',
-          'image': gambar.isEmpty ? '' : '$origin/storage/$gambar',
-          'jenis': (item['jenis'] ?? item['tipe'] ?? item['kategori'] ?? '')
-              .toString(),
-          'kedalaman': (item['kedalaman'] ?? '').toString(),
-          'usia': (item['usia'] ?? '').toString(),
-        });
+      try {
+        cacheRequestVersion = await cache.beginSyncRequest();
+      } catch (_) {
+        cacheDatabaseFailed = cache.isSupported;
+        if (kDebugMode) {
+          debugPrint('[SQLite Fasilitas] Local database unavailable');
+        }
       }
+
+      try {
+        final snapshot = await cache.getCacheSnapshot(poolId: requestedPoolId);
+        hasCacheSnapshot =
+            snapshot.hasSyncedData || snapshot.facilities.isNotEmpty;
+        if (mounted && requestVersion == _fasilitasRequestVersion) {
+          setState(() {
+            if (hasCacheSnapshot) {
+              _fasilitas = _mapFasilitasForUi(snapshot.facilities);
+              _fasilitasDisplayedPoolId = requestedPoolId;
+              _fasilitasFromCache = true;
+              _fasilitasCacheComplete = snapshot.isComplete;
+              _fasilitasLastSync = snapshot.lastSyncedAt;
+              _fasilitasStatusMessage = _cachedFasilitasMessage(
+                poolId: requestedPoolId,
+                isComplete: snapshot.isComplete,
+                lastSyncedAt: snapshot.lastSyncedAt,
+              );
+            } else if (_fasilitasDisplayedPoolId != requestedPoolId) {
+              _fasilitas = [];
+              _fasilitasDisplayedPoolId = requestedPoolId;
+              _fasilitasFromCache = false;
+              _fasilitasCacheComplete = false;
+              _fasilitasLastSync = null;
+              _fasilitasStatusMessage = null;
+            }
+            _isLoadingFasilitas =
+                !hasCacheSnapshot && !hadDisplayedDataForScope;
+          });
+        }
+      } catch (_) {
+        cacheDatabaseFailed = cache.isSupported;
+        if (kDebugMode) {
+          debugPrint('[SQLite Fasilitas] Local database unavailable');
+        }
+      }
+
       if (!mounted || requestVersion != _fasilitasRequestVersion) return;
-      setState(() => _fasilitas = list);
-    } catch (e) {
-      debugPrint('Gagal ambil fasilitas: $e');
+
+      final raw = await ApiService.getFasilitas(poolId: requestedPoolId);
+      final facilities = FasilitasLocalCache.validateApiFacilities(
+        raw,
+        poolId: requestedPoolId,
+      );
+      if (kDebugMode) {
+        debugPrint(
+          '[SQLite Fasilitas] API SUCCESS: ${facilities.length} fasilitas',
+        );
+      }
+
+      var cacheUpdated = false;
+      if (cacheRequestVersion != null) {
+        try {
+          cacheUpdated = await cache.replaceCache(
+            facilities: facilities,
+            poolId: requestedPoolId,
+            requestVersion: cacheRequestVersion,
+          );
+        } catch (_) {
+          cacheDatabaseFailed = true;
+          if (kDebugMode) {
+            debugPrint('[SQLite Fasilitas] Local database write failed');
+          }
+        }
+      }
+
       if (!mounted || requestVersion != _fasilitasRequestVersion) return;
-      setState(() => _fasilitasError = 'Gagal memuat wahana dan fasilitas.');
+      setState(() {
+        _fasilitas = _mapFasilitasForUi(facilities);
+        _fasilitasDisplayedPoolId = requestedPoolId;
+        _fasilitasFromCache = false;
+        _fasilitasCacheComplete = requestedPoolId == null && cacheUpdated;
+        _fasilitasLastSync = cacheUpdated ? DateTime.now().toUtc() : null;
+        _fasilitasStatusMessage = cacheDatabaseFailed && cache.isSupported
+            ? 'Data terbaru dimuat, tetapi cache lokal gagal diperbarui.'
+            : null;
+        _fasilitasError = null;
+      });
+    } catch (_) {
+      if (!mounted || requestVersion != _fasilitasRequestVersion) return;
+      if (kDebugMode) {
+        final fallbackSource = hasCacheSnapshot
+            ? 'Using local cache'
+            : hadDisplayedDataForScope
+            ? 'Using previously loaded data'
+            : 'No local cache available';
+        debugPrint('[SQLite Fasilitas] API FAILED — $fallbackSource');
+      }
+      setState(() {
+        if (hasCacheSnapshot) {
+          _fasilitasFromCache = true;
+          _fasilitasStatusMessage =
+              'Gagal memperbarui · ${_cachedFasilitasMessage(poolId: requestedPoolId, isComplete: _fasilitasCacheComplete, lastSyncedAt: _fasilitasLastSync)}';
+          _fasilitasError = null;
+        } else if (hadDisplayedDataForScope) {
+          _fasilitasFromCache = false;
+          _fasilitasStatusMessage =
+              'Gagal memperbarui · menampilkan data yang sudah dimuat.';
+          _fasilitasError = null;
+        } else {
+          _fasilitasFromCache = false;
+          _fasilitasError = 'Gagal memuat wahana dan fasilitas.';
+        }
+      });
     } finally {
       if (mounted && requestVersion == _fasilitasRequestVersion) {
-        setState(() => _isLoadingFasilitas = false);
+        if (_isLoadingFasilitas) {
+          setState(() => _isLoadingFasilitas = false);
+        }
       }
     }
+  }
+
+  List<Map<String, dynamic>> _mapFasilitasForUi(
+    List<Map<String, dynamic>> facilities,
+  ) {
+    final String origin = ApiService.baseUrl.replaceFirst(
+      RegExp(r'/api/?$'),
+      '',
+    );
+    final list = <Map<String, dynamic>>[];
+    for (final item in facilities) {
+      if (item['status'] == false || item['status'] == 0) continue;
+      final String gambar = item['gambar']?.toString() ?? '';
+      list.add({
+        'name': item['nama_fasilitas']?.toString() ?? 'Fasilitas',
+        'desc': item['deskripsi']?.toString() ?? '',
+        'image': gambar.isEmpty ? '' : '$origin/storage/$gambar',
+        'jenis': (item['jenis'] ?? item['tipe'] ?? item['kategori'] ?? '')
+            .toString(),
+        'kedalaman': (item['kedalaman'] ?? '').toString(),
+        'usia': (item['usia'] ?? '').toString(),
+      });
+    }
+    return list;
+  }
+
+  String _cachedFasilitasMessage({
+    required String? poolId,
+    required bool isComplete,
+    required DateTime? lastSyncedAt,
+  }) {
+    String? formattedTime;
+    if (lastSyncedAt != null) {
+      final local = lastSyncedAt.toLocal();
+      String twoDigits(int value) => value.toString().padLeft(2, '0');
+      formattedTime =
+          '${twoDigits(local.day)}/${twoDigits(local.month)}/${local.year} '
+          '${twoDigits(local.hour)}:${twoDigits(local.minute)}';
+    }
+
+    if (poolId == null && !isComplete) {
+      return 'Data tersimpan hanya mencakup kolam yang pernah dimuat'
+          '${formattedTime == null ? "" : " · terakhir disinkronkan: $formattedTime"}.';
+    }
+    if (formattedTime == null) return 'Menampilkan data tersimpan.';
+    return 'Menampilkan data tersimpan · terakhir diperbarui: $formattedTime.';
+  }
+
+  String _selectedFasilitasPoolId() {
+    if (selectedPool <= 0 || selectedPool > pools.length) return '';
+    return pools[selectedPool - 1]['pool_id']?.toString() ?? '';
   }
 
   // ============================================================
@@ -2746,13 +2898,56 @@ class _HomePageState extends State<HomePage>
           const Color(0xff00A4C6),
         ),
         const SizedBox(height: 6),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 20),
-          child: Text(
-            'Geser untuk melihat semua · ketuk kolam atau fasilitas untuk detail',
-            style: TextStyle(color: Colors.grey, fontSize: 11),
+        Padding(
+          padding: const EdgeInsets.only(left: 20, right: 12),
+          child: Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Geser untuk melihat semua · ketuk kolam atau fasilitas untuk detail',
+                  style: TextStyle(color: Colors.grey, fontSize: 11),
+                ),
+              ),
+              SizedBox(
+                width: 34,
+                height: 30,
+                child: IconButton(
+                  tooltip: 'Muat ulang fasilitas',
+                  padding: EdgeInsets.zero,
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  onPressed: _isLoadingFasilitas
+                      ? null
+                      : () {
+                          _loadFasilitas(_selectedFasilitasPoolId());
+                        },
+                ),
+              ),
+            ],
           ),
         ),
+        if (_fasilitasStatusMessage != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 2, 20, 0),
+            child: Row(
+              children: [
+                Icon(
+                  _fasilitasFromCache
+                      ? Icons.storage_rounded
+                      : Icons.info_outline_rounded,
+                  size: 12,
+                  color: Colors.grey,
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    _fasilitasStatusMessage!,
+                    style: const TextStyle(color: Colors.grey, fontSize: 10),
+                  ),
+                ),
+              ],
+            ),
+          ),
         const SizedBox(height: 12),
         SizedBox(
           height: 175,
