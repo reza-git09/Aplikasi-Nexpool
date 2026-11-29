@@ -61,9 +61,9 @@ Widget _buildGlassHeaderButton({
   return _GlassHeaderButton(
     tooltip: tooltip,
     onTap: onTap,
-    child: child,
     badge: badge,
     size: size,
+    child: child,
   );
 }
 
@@ -461,7 +461,7 @@ class _HomePageState extends State<HomePage>
   @override
   void initState() {
     super.initState();
-    // TODO: Prefer a trusted server time source when the API supports one.
+    // Catatan: Prefer a trusted server time source when the API supports one.
     _operationalNowUtc = DateTime.now().toUtc();
     debugPrint('🔥 HOME PAGE INIT JALAN');
     _loadSession();
