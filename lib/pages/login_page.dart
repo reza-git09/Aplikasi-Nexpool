@@ -69,7 +69,6 @@ class _LoginPageState extends State<LoginPage>
     setState(() => isLoading = true);
 
     try {
-      // Tetap menggunakan API Laravel yang sudah ada.
       final nama = await AuthService.verifyLogin(identifier, password);
 
       if (!mounted) return;
@@ -474,7 +473,6 @@ class _LoginPageState extends State<LoginPage>
                                 ),
                                 const SizedBox(height: 25),
 
-                                
                                 _label('Email atau Nomor HP'),
                                 const SizedBox(height: 9),
                                 _input(

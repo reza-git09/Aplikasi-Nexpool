@@ -7,9 +7,39 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'api_service.dart';
 
 class AuthService {
-  static const String _kToken = 'auth_token';
+  static const String _kToken = ApiService.authTokenPreferenceKey;
 
   static String lastError = '';
+
+  // =====================================================
+  // REGISTER: Laravel / MySQL
+  // Return: null = sukses, String = pesan error
+  // =====================================================
+
+  static Future<String?> register({
+    required String name,
+    required String email,
+    required String password,
+    required String noHp,
+    String? otpToken,
+  }) async {
+    return registerApi(
+      name: name,
+      email: email,
+      password: password,
+      noHp: noHp,
+      otpToken: otpToken,
+    );
+  }
+
+  // =====================================================
+  // LOGIN: Laravel / MySQL
+  // Return: nama user kalau sukses, null kalau gagal
+  // =====================================================
+
+  static Future<String?> verifyLogin(String identifier, String password) async {
+    return verifyLoginApi(identifier, password);
+  }
 
   static Map<String, String> get _headers => {
     'Accept': 'application/json',
@@ -72,7 +102,7 @@ class AuthService {
   // Return: null = sukses, String = pesan error
   // =====================================================
 
-  static Future<String?> register({
+  static Future<String?> registerApi({
     required String name,
     required String email,
     required String password,
@@ -101,9 +131,6 @@ class AuthService {
 
       final body = _decodeResponse(response);
 
-      // Sukses kalau status 200/201 dan backend tidak bilang success=false.
-      // (Sebelumnya wajib success == true, padahal backend tidak
-      // selalu mengirim key "success".)
       final bool statusOk =
           response.statusCode == 200 || response.statusCode == 201;
       final bool notFailed = body['success'] != false;
@@ -117,7 +144,8 @@ class AuthService {
       return lastError;
     } catch (e) {
       debugPrint('REGISTER ERROR: $e');
-      lastError = 'Tidak bisa terhubung ke server Laravel. Periksa IP, server, dan jaringan.';
+      lastError =
+          'Tidak bisa terhubung ke server Laravel. Periksa IP, server, dan jaringan.';
       return lastError;
     }
   }
@@ -128,7 +156,10 @@ class AuthService {
   // Return: nama user kalau sukses, null kalau gagal
   // =====================================================
 
-  static Future<String?> verifyLogin(String identifier, String password) async {
+  static Future<String?> verifyLoginApi(
+    String identifier,
+    String password,
+  ) async {
     lastError = '';
 
     try {
@@ -144,7 +175,6 @@ class AuthService {
           .timeout(const Duration(seconds: 15));
 
       debugPrint('LOGIN STATUS: ${response.statusCode}');
-      debugPrint('LOGIN BODY: ${response.body}');
 
       final body = _decodeResponse(response);
 
@@ -221,7 +251,10 @@ class AuthService {
       return null;
     } catch (e) {
       debugPrint('LOGIN ERROR: $e');
-      lastError = 'Tidak bisa terhubung ke server Laravel. Periksa IP, server, dan jaringan.';
+      lastError =
+          'Tidak bisa menghubungi server Laravel (${ApiService.baseUrl}). '
+          'Pastikan HP dan komputer memakai Wi-Fi yang sama, server aktif '
+          'dengan --host=0.0.0.0 --port=8000, dan firewall mengizinkan port 8000.';
       return null;
     }
   }
@@ -268,7 +301,8 @@ class AuthService {
       return false;
     } catch (e) {
       debugPrint('CHECK ACCOUNT ERROR: $e');
-      lastError = 'Tidak bisa terhubung ke server Laravel. Periksa IP, server, dan jaringan.';
+      lastError =
+          'Tidak bisa terhubung ke server Laravel. Periksa IP, server, dan jaringan.';
       return false;
     }
   }
@@ -318,7 +352,8 @@ class AuthService {
       return lastError;
     } catch (e) {
       debugPrint('RESET PASSWORD ERROR: $e');
-      lastError = 'Tidak bisa terhubung ke server Laravel. Periksa IP, server, dan jaringan.';
+      lastError =
+          'Tidak bisa terhubung ke server Laravel. Periksa IP, server, dan jaringan.';
       return lastError;
     }
   }

@@ -7,53 +7,23 @@ import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiService {
+  static const String authTokenPreferenceKey = 'auth_token';
+
   // =========================================================
   // ALAMAT API LARAVEL
 
   static const String _webBaseUrl = 'http://localhost:8000/api';
-  static const String _deviceBaseUrl = 'http://10.122.143.134:8000/api';
+  static const String _deviceBaseUrl = 'http://192.168.1.24:8000/api';
   static String get defaultBaseUrl => kIsWeb ? _webBaseUrl : _deviceBaseUrl;
   static String _baseUrl = kIsWeb ? _webBaseUrl : _deviceBaseUrl;
 
   static String get baseUrl => _baseUrl;
-  static set baseUrl(String value) => _baseUrl = value.trim();
 
-  /// Inisialisasi baseUrl dari SharedPreferences jika pernah diubah pengguna
+  /// Use the configured backend and remove an address saved by older versions.
   static Future<void> init() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final savedUrl = prefs.getString('custom_api_base_url');
-      final normalizedSavedUrl = savedUrl?.trim();
-      final isLegacyDeviceDefault =
-          kIsWeb && normalizedSavedUrl == _deviceBaseUrl;
-      if (normalizedSavedUrl != null &&
-          normalizedSavedUrl.isNotEmpty &&
-          !isLegacyDeviceDefault) {
-        _baseUrl = normalizedSavedUrl;
-      } else {
-        _baseUrl = defaultBaseUrl;
-      }
-    } catch (_) {
-      _baseUrl = defaultBaseUrl;
-    }
-  }
-
-  /// Simpan baseUrl baru ke SharedPreferences
-  static Future<void> setBaseUrl(String url) async {
-    _baseUrl = url.trim();
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('custom_api_base_url', _baseUrl);
-    } catch (_) {}
-  }
-
-  /// Reset baseUrl ke alamat default
-  static Future<void> resetBaseUrl() async {
     _baseUrl = defaultBaseUrl;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove('custom_api_base_url');
-    } catch (_) {}
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('custom_api_base_url');
   }
 
   /// Menguji koneksi ke endpoint /test
@@ -213,6 +183,46 @@ class ApiService {
           .toList();
     } catch (e) {
       debugPrint('ERROR GET PROMO: $e');
+      rethrow;
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> getNotifikasi({
+    String? noHp,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString(authTokenPreferenceKey);
+      final headers = <String, String>{'Accept': 'application/json'};
+
+      if (token != null && token.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $token';
+      }
+
+      final phone = noHp?.trim();
+      final uri = Uri.parse('$baseUrl/notifikasi').replace(
+        queryParameters: phone != null && phone.isNotEmpty
+            ? {'no_hp': phone}
+            : null,
+      );
+      final response = await http.get(uri, headers: headers).timeout(_timeout);
+      final data = _decodeResponse(response);
+
+      if (response.statusCode != 200 || data['success'] != true) {
+        throw Exception(data['message'] ?? 'Gagal mengambil notifikasi.');
+      }
+
+      final rawNotifications = data['data'];
+      if (rawNotifications is! List) {
+        throw Exception('Format notifikasi dari server tidak valid.');
+      }
+
+      return rawNotifications
+          .whereType<Map>()
+          .map((notification) => Map<String, dynamic>.from(notification))
+          .toList();
+    } catch (e) {
+      debugPrint('ERROR GET NOTIFIKASI: $e');
       rethrow;
     }
   }

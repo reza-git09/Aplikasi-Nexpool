@@ -326,6 +326,9 @@ class _MainShellState extends State<MainShell> {
                   purchaseRefreshTick: _reviewRefreshTick,
                   onSessionChanged: _loadSession,
                   onOpenTicketBooking: () => _onTabTapped(1),
+                  onReturnHome: () {
+                    setState(() => _currentIndex = _tabHome);
+                  },
                 ),
                 _loggedIn
                     ? ProfilePage(
