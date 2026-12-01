@@ -77,6 +77,7 @@ class _ReviewPageState extends State<ReviewPage> {
   List<dynamic> reviewsFromApi = [];
 
   bool isLoadingReviews = true;
+  bool reviewsLoadFailed = false;
   bool isSendingReview = false;
   bool isCheckingReviewAccount = true;
   bool hasSubmittedReview = false;
@@ -285,6 +286,28 @@ class _ReviewPageState extends State<ReviewPage> {
     }
   }
 
+  // Ubah error teknis (SocketException, timeout, dll) jadi pesan yang
+  // mudah dipahami pengguna.
+  String _friendlyError(Object error, {required String fallback}) {
+    final text = error.toString();
+    if (text.contains('SocketException') ||
+        text.contains('Failed host lookup') ||
+        text.contains('ClientException') ||
+        text.contains('TimeoutException') ||
+        text.contains('Connection refused') ||
+        text.contains('Network is unreachable')) {
+      return 'Tidak ada koneksi internet. Periksa jaringanmu lalu coba lagi.';
+    }
+    if (text.contains('FormatException')) {
+      return 'Data dari server tidak dapat dibaca. Coba lagi nanti.';
+    }
+    final message = text.replaceFirst('Exception: ', '').trim();
+    if (message.isNotEmpty && !message.contains('Exception')) {
+      return message;
+    }
+    return fallback;
+  }
+
   bool _apiContainsReviewForAccount(
     List<dynamic> reviews, {
     required String accountKey,
@@ -322,7 +345,10 @@ class _ReviewPageState extends State<ReviewPage> {
   // AMBIL REVIEW DARI API
   // =========================================================
 
-  Future<void> loadReviews() async {
+  // showError = true hanya saat pengguna sendiri yang menarik layar untuk
+  // refresh. Pemuatan otomatis (saat halaman dibuat atau berganti akun) tidak
+  // memunculkan snackbar supaya tidak muncul di atas halaman Home.
+  Future<void> loadReviews({bool showError = false}) async {
     if (effectivePoolId.isEmpty) {
       return;
     }
@@ -359,6 +385,7 @@ class _ReviewPageState extends State<ReviewPage> {
       setState(() {
         reviewsFromApi = data;
         isLoadingReviews = false;
+        reviewsLoadFailed = false;
         hasSubmittedReview = hasSubmittedReview || hasRemoteReview;
       });
 
@@ -372,16 +399,21 @@ class _ReviewPageState extends State<ReviewPage> {
 
       setState(() {
         isLoadingReviews = false;
+        reviewsLoadFailed = true;
       });
 
       debugPrint('ERROR LOAD REVIEW: $e');
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Gagal mengambil review: $e'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      if (showError) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              _friendlyError(e, fallback: 'Gagal mengambil ulasan.'),
+            ),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     }
   }
 
@@ -682,7 +714,9 @@ class _ReviewPageState extends State<ReviewPage> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Gagal mengirim ulasan: $e'),
+          content: Text(
+            _friendlyError(e, fallback: 'Gagal mengirim ulasan.'),
+          ),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -978,7 +1012,7 @@ class _ReviewPageState extends State<ReviewPage> {
             // =================================================
             Expanded(
               child: RefreshIndicator(
-                onRefresh: loadReviews,
+                onRefresh: () => loadReviews(showError: true),
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.only(top: 16, bottom: 20),
@@ -1511,13 +1545,18 @@ class _ReviewPageState extends State<ReviewPage> {
             child: Column(
               children: [
                 Icon(
-                  Icons.rate_review_outlined,
+                  reviewsLoadFailed
+                      ? Icons.wifi_off_rounded
+                      : Icons.rate_review_outlined,
                   size: 38,
                   color: Colors.grey.shade300,
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'Belum ada ulasan',
+                  reviewsLoadFailed
+                      ? 'Ulasan tidak dapat dimuat. Periksa koneksi internet, lalu tarik layar ke bawah untuk memuat ulang.'
+                      : 'Belum ada ulasan',
+                  textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,

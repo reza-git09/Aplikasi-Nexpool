@@ -10,10 +10,13 @@ class ApiService {
   static const String authTokenPreferenceKey = 'auth_token';
 
   // =========================================================
-  // ALAMAT API LARAVEL
+  // ALAMAT API LARAVEL LOCAL (PORT 8000)
+  // Web/Chrome : http://127.0.0.1:8000/api
+  // HP Android : http://192.168.1.113:8000/api
+  // Android Emulator: gunakan http://10.0.2.2:8000/api
 
-  static const String _webBaseUrl = 'https://nexpool.my.id/api';
-  static const String _deviceBaseUrl = 'https://nexpool.my.id/api';
+  static const String _webBaseUrl = 'http://127.0.0.1:8000/api';
+  static const String _deviceBaseUrl = 'http://192.168.1.8:8000/api';
   static String get defaultBaseUrl => kIsWeb ? _webBaseUrl : _deviceBaseUrl;
   static String _baseUrl = kIsWeb ? _webBaseUrl : _deviceBaseUrl;
 

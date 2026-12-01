@@ -1151,14 +1151,15 @@ class _TiketPageState extends State<TiketPage>
         final errStr = e.toString();
         String message;
         if (errStr.contains('SocketException') ||
+            errStr.contains('ClientException') ||
+            errStr.contains('Failed host lookup') ||
             errStr.contains('No route to host') ||
             errStr.contains('Connection refused') ||
+            errStr.contains('Network is unreachable') ||
             errStr.contains('errno = 113') ||
             errStr.contains('TimeoutException')) {
           message =
-              'Tidak dapat terhubung ke server backend (${ApiService.baseUrl}). '
-              'Pastikan server Laravel aktif (php artisan serve --host=0.0.0.0 --port=8000) '
-              'dan HP terhubung di Wi-Fi yang sama.';
+              'Tidak ada koneksi internet. Periksa jaringanmu lalu coba lagi.';
         } else {
           message =
               'Gagal menyiapkan pembayaran: ${errStr.replaceFirst('Exception: ', '')}';

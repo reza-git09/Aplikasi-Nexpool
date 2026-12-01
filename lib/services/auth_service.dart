@@ -144,8 +144,7 @@ class AuthService {
       return lastError;
     } catch (e) {
       debugPrint('REGISTER ERROR: $e');
-      lastError =
-          'Tidak bisa terhubung ke server Laravel. Periksa IP, server, dan jaringan.';
+      lastError = _connectionError(e);
       return lastError;
     }
   }
@@ -251,10 +250,7 @@ class AuthService {
       return null;
     } catch (e) {
       debugPrint('LOGIN ERROR: $e');
-      lastError =
-          'Tidak bisa menghubungi server Laravel (${ApiService.baseUrl}). '
-          'Pastikan HP dan komputer memakai Wi-Fi yang sama, server aktif '
-          'dengan --host=0.0.0.0 --port=8000, dan firewall mengizinkan port 8000.';
+      lastError = _connectionError(e);
       return null;
     }
   }
@@ -301,8 +297,7 @@ class AuthService {
       return false;
     } catch (e) {
       debugPrint('CHECK ACCOUNT ERROR: $e');
-      lastError =
-          'Tidak bisa terhubung ke server Laravel. Periksa IP, server, dan jaringan.';
+      lastError = _connectionError(e);
       return false;
     }
   }
@@ -352,10 +347,30 @@ class AuthService {
       return lastError;
     } catch (e) {
       debugPrint('RESET PASSWORD ERROR: $e');
-      lastError =
-          'Tidak bisa terhubung ke server Laravel. Periksa IP, server, dan jaringan.';
+      lastError = _connectionError(e);
       return lastError;
     }
+  }
+
+  // =====================================================
+  // PESAN ERROR JARINGAN UNTUK PENGGUNA
+  // =====================================================
+
+  static String _connectionError(Object error) {
+    final text = error.toString();
+    final isNetwork =
+        text.contains('SocketException') ||
+        text.contains('ClientException') ||
+        text.contains('Failed host lookup') ||
+        text.contains('TimeoutException') ||
+        text.contains('Connection refused') ||
+        text.contains('Network is unreachable') ||
+        text.contains('Connection closed');
+
+    if (isNetwork) {
+      return 'Tidak ada koneksi internet. Periksa jaringanmu lalu coba lagi.';
+    }
+    return 'Terjadi kesalahan. Coba lagi nanti.';
   }
 
   // =====================================================
